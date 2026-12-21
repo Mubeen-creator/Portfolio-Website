@@ -1,40 +1,46 @@
-import { useState } from "react";
+import {
+  Confirmation,
+  Feedback,
+  Loading,
+  Pages,
+  References,
+} from "./Portfolio";
+import {
+  usePortfolio,
+  useWrite,
+  initial,
+  payload,
+  type Project,
+} from "@/lib/admin/usePortfolio";
+import type { Row, Category } from "@/lib/admin/portfolio";
+import { useBlocker } from "@tanstack/react-router";
+import { useRef, useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Ellipsis, Plus, Star, ImageIcon } from "lucide-react";
 import {
-  useStudio,
   time,
   ratio,
-  blank,
   statuses,
-  uid,
   slugify,
-  type RecordItem,
   type Status,
 } from "@/data/admin/preview";
 import { Drop } from "./Media";
-import {
-  Badge,
-  Check,
-  Confirm,
-  Field,
-  Heading,
-  Modal,
-  Panel,
-  Views,
-} from "./UI";
+import { Badge, Check, Field, Heading, Modal, Panel, Views } from "./UI";
 
-function Card({ p }: { p: RecordItem }) {
-  const { data } = useStudio();
+function source(p: Project, id: string) {
+  return p.assets.find((a) => a.id === id)?.url ?? "";
+}
+function Card({ p }: { p: Project }) {
   return (
     <div className="min-w-0">
       <div className="relative grid aspect-[4/5] place-items-center overflow-hidden rounded-lg bg-[var(--base)]">
-        {p.thumbnail ? (
+        {p.thumbnail || source(p, p.thumbnailId) ? (
           <img
             className="absolute inset-0 size-full object-cover"
             alt={p.title}
-            src={p.thumbnail}
+            src={p.thumbnail || source(p, p.thumbnailId)}
+            style={{ objectPosition: p.position }}
           />
         ) : (
           <ImageIcon size={30} className="muted" />
@@ -50,7 +56,7 @@ function Card({ p }: { p: RecordItem }) {
         <small>{p.year}</small>
       </div>
       <h2 className="my-1 line-clamp-2">{p.title || "Project title"}</h2>
-      <p>{data.categories.find((c) => c.id === p.category)?.name}</p>
+      <p>{p.categoryName}</p>
       <div className="row mt-3">
         {p.tags
           .split(",")
@@ -63,16 +69,30 @@ function Card({ p }: { p: RecordItem }) {
     </div>
   );
 }
-function PreviewProject({ p, close }: { p: RecordItem; close: () => void }) {
+function PreviewProject({ p, close }: { p: Project; close: () => void }) {
   return (
     <Modal title={p.title || "Project preview"} close={close}>
       <div className="stack">
-        {p.video ? (
-          <video controls className="max-h-[50vh]" src={p.video} />
+        {p.video || source(p, p.videoId) ? (
+          <video
+            controls
+            className="max-h-[50vh]"
+            src={p.video || source(p, p.videoId)}
+          />
         ) : (
           <div className="mx-auto w-full max-w-[280px]">
             <Card p={p} />
           </div>
+        )}
+        {p.external.startsWith("https://") && (
+          <a
+            className="green"
+            target="_blank"
+            rel="noreferrer"
+            href={p.external}
+          >
+            Open external video
+          </a>
         )}
         <p>{p.description}</p>
         <p>{p.overview}</p>
@@ -81,41 +101,25 @@ function PreviewProject({ p, close }: { p: RecordItem; close: () => void }) {
     </Modal>
   );
 }
-function changed(p: RecordItem) {
-  return { ...p, updated: new Date().toISOString() };
-}
-function Actions({ p }: { p: RecordItem }) {
-  const { set, data, notify } = useStudio();
-  const nav = useNavigate();
+function Actions({ p }: { p: Project }) {
+  const nav = useNavigate(),
+    write = useWrite();
   const [preview, show] = useState(false),
     [confirm, ask] = useState("");
-  function update(patch: Partial<RecordItem>) {
-    set((d) => ({
-      ...d,
-      projects: d.projects.map((item) =>
-        p.id === item.id ? changed({ ...item, ...patch }) : item,
-      ),
-    }));
-  }
-  function duplicate() {
-    let slug = p.slug + "-copy";
-    while (data.projects.some((item) => item.slug === slug)) slug += "-copy";
-    const copy = changed({
-      ...p,
-      id: uid(),
-      title: p.title + " (copy)",
-      slug,
-      status: "Draft",
-      featured: false,
-      order: data.projects.length + 1,
-    });
-    set((d) => ({ ...d, projects: [copy, ...d.projects] }));
-    notify("Draft copy added to preview");
+  function status(status: Row["status"]) {
+    return write.run(
+      { op: "status", id: p.id, status },
+      "Project status updated.",
+    );
   }
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger className="ico" aria-label={"Actions for " + p.title}>
+        <Menu.Trigger
+          disabled={write.busy}
+          className="ico"
+          aria-label={"Actions for " + p.title}
+        >
           <Ellipsis size={18} />
         </Menu.Trigger>
         <Menu.Portal>
@@ -132,18 +136,45 @@ function Actions({ p }: { p: RecordItem }) {
                 Edit
               </Menu.Item>
               <Menu.Item onSelect={() => show(true)}>Preview</Menu.Item>
-              <Menu.Item onSelect={duplicate}>Duplicate</Menu.Item>
-              <Menu.Item onSelect={() => update({ featured: !p.featured })}>
-                {p.featured ? "Remove from Homepage" : "Feature on Homepage"}
+              <Menu.Item
+                onSelect={() =>
+                  void write.run(
+                    { op: "duplicate", id: p.id },
+                    "Draft copy created.",
+                  )
+                }
+              >
+                Duplicate
+              </Menu.Item>
+              <Menu.Item
+                onSelect={() =>
+                  void write.run(
+                    { op: "feature", id: p.id, featured: !p.featured },
+                    "Featured status updated.",
+                  )
+                }
+              >
+                {p.featured ? "Remove from Featured" : "Feature"}
               </Menu.Item>
               {p.status === "Published" ? (
                 <Menu.Item onSelect={() => ask("Unpublish")}>
                   Unpublish
                 </Menu.Item>
               ) : (
-                <Menu.Item onSelect={() => update({ status: "Published" })}>
-                  Publish in preview
+                <Menu.Item onSelect={() => void status("published")}>
+                  Publish
                 </Menu.Item>
+              )}
+              {p.status === "Archived" ? (
+                <Menu.Item onSelect={() => void status("draft")}>
+                  Restore to draft
+                </Menu.Item>
+              ) : (
+                p.status !== "Hidden" && (
+                  <Menu.Item onSelect={() => void status("hidden")}>
+                    Hide
+                  </Menu.Item>
+                )
               )}
               {p.status !== "Archived" && (
                 <Menu.Item onSelect={() => ask("Archive")}>Archive</Menu.Item>
@@ -156,23 +187,27 @@ function Actions({ p }: { p: RecordItem }) {
         </Menu.Portal>
       </Menu.Root>
       {preview && <PreviewProject p={p} close={() => show(false)} />}
-      {confirm && (
-        <Confirm
-          label={confirm + " " + p.title}
+      {write.busy && <small role="status">Saving...</small>}
+      {confirm ? (
+        <Confirmation
+          label={confirm + " " + p.title + "?"}
+          permanent={confirm === "Delete"}
+          write={write}
           close={() => ask("")}
-          run={() => {
-            if (confirm === "Delete")
-              set((d) => ({
-                ...d,
-                projects: d.projects.filter((x) => x.id !== p.id),
-              }));
-            else
-              update({
-                status: confirm === "Archive" ? "Archived" : "Hidden",
-                featured: false,
-              });
+          run={async () => {
+            if (
+              await (confirm === "Delete"
+                ? write.run(
+                    { op: "delete", id: p.id, confirmed: true },
+                    "Project deleted.",
+                  )
+                : status(confirm === "Archive" ? "archived" : "draft"))
+            )
+              ask("");
           }}
         />
+      ) : (
+        <Feedback error={write.error} />
       )}
     </>
   );
@@ -182,15 +217,15 @@ export function ProjectTable({
   compact = false,
   grid = false,
 }: {
-  items: RecordItem[];
+  items: Project[];
   compact?: boolean;
   grid?: boolean;
 }) {
-  const { data, set } = useStudio();
+  const write = useWrite();
   const [checked, select] = useState<string[]>([]),
     [confirm, ask] = useState(false);
   const ids = items.filter((p) => checked.includes(p.id)).map((p) => p.id);
-  const check = (p: RecordItem) => (
+  const check = (p: Project) => (
     <input
       type="checkbox"
       aria-label={"Select " + p.title}
@@ -204,7 +239,13 @@ export function ProjectTable({
   );
   if (!items.length)
     return (
-      <p>No projects found. Try changing your filters or adding a project.</p>
+      <div className="stack">
+        <h2>No projects yet.</h2>
+        <p>Create your first project to start building your portfolio.</p>
+        <Link className="act primary" to="/admin/projects/new">
+          Add Project
+        </Link>
+      </div>
     );
   return (
     <>
@@ -220,19 +261,17 @@ export function ProjectTable({
         </div>
       )}
       {confirm && (
-        <Confirm
-          label="Archive selected projects"
+        <Confirmation
+          label="Archive selected projects?"
+          write={write}
           close={() => ask(false)}
-          run={() => {
-            set((d) => ({
-              ...d,
-              projects: d.projects.map((p) =>
-                ids.includes(p.id)
-                  ? changed({ ...p, status: "Archived", featured: false })
-                  : p,
-              ),
-            }));
-            select([]);
+          run={async () => {
+            if (
+              await write.run({ op: "archive_many", ids }, "Projects archived.")
+            ) {
+              select([]);
+              ask(false);
+            }
           }}
         />
       )}
@@ -291,9 +330,10 @@ export function ProjectTable({
                       params={{ projectId: p.id }}
                       className="flex items-center gap-3 hover:underline"
                     >
-                      {p.thumbnail ? (
+                      {p.thumbnail || source(p, p.thumbnailId) ? (
                         <img
-                          src={p.thumbnail}
+                          src={p.thumbnail || source(p, p.thumbnailId)}
+                          style={{ objectPosition: p.position }}
                           alt=""
                           className="h-12 w-10 rounded-md object-cover"
                         />
@@ -306,10 +346,7 @@ export function ProjectTable({
                     </Link>
                   </td>
                   <td>{p.brand}</td>
-                  <td className="muted">
-                    {data.categories.find((c) => c.id === p.category)?.name ||
-                      "Unassigned"}
-                  </td>
+                  <td className="muted">{p.categoryName || "Unassigned"}</td>
                   {!compact && (
                     <>
                       <td>{p.duration || "—"}</td>
@@ -349,38 +386,40 @@ export function ProjectTable({
   );
 }
 export function Projects() {
-  const { data } = useStudio();
   const [q, search] = useState(""),
     [grid, view] = useState(false),
     [page, go] = useState(1),
-    [cat, category] = useState("All categories"),
-    [brand, choose] = useState("All brands"),
+    [cat, category] = useState(""),
+    [brand, choose] = useState(""),
     [status, filter] = useState("All statuses"),
     [sort, sortBy] = useState("Newest first");
-  const items = data.projects
-    .filter(
-      (p) =>
-        (p.title + " " + p.brand + " " + p.tags)
-          .toLowerCase()
-          .includes(q.trim().toLowerCase()) &&
-        (cat === "All categories" ||
-          data.categories.some(
-            (c) => c.name === cat && [p.category, ...p.extra].includes(c.id),
-          )) &&
-        (brand === "All brands" || brand === p.brand) &&
-        (status === "All statuses" || status === p.status),
-    )
-    .sort((a, b) =>
+  const query = usePortfolio({
+    mode: "list",
+    page,
+    search: q,
+    ...(cat ? { category: cat } : {}),
+    ...(brand ? { brand } : {}),
+    ...(status === "All statuses"
+      ? {}
+      : { status: status.toLowerCase() as Row["status"] }),
+    sort:
       sort === "Display order"
-        ? a.order - b.order
-        : (b.updated.localeCompare(a.updated) || b.year - a.year) *
-          (sort === "Newest first" ? 1 : -1),
-    );
-  const pages = Math.max(1, Math.ceil(items.length / 8)),
-    current = Math.min(page, pages);
+        ? "order"
+        : sort === "Oldest first"
+          ? "oldest"
+          : sort === "Title"
+            ? "title"
+            : "newest",
+  });
+  const data = query.data,
+    total = data?.total ?? 0;
+  useEffect(() => {
+    if (data && page > 1 && !data.items.length)
+      go(Math.max(1, Math.ceil(total / 8)));
+  }, [data, page, total]);
   return (
     <>
-      <Heading title="Projects" sub="Manage your local portfolio preview.">
+      <Heading title="Projects" sub="Manage your saved portfolio projects.">
         <Link className="act primary" to="/admin/projects/new">
           <Plus size={16} />
           Add Project
@@ -398,21 +437,26 @@ export function Projects() {
             value={q}
             on={search}
           />
-          <Field
-            label="Category"
-            value={cat}
-            on={category}
-            options={["All categories", ...data.categories.map((c) => c.name)]}
-          />
-          <Field
-            label="Brand"
-            value={brand}
-            on={choose}
-            options={[
-              "All brands",
-              ...new Set(data.projects.map((p) => p.brand)),
-            ]}
-          />
+          <label className="field">
+            Category
+            <select value={cat} onChange={(e) => category(e.target.value)}>
+              <option value="">All categories</option>
+              {data?.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Brand
+            <select value={brand} onChange={(e) => choose(e.target.value)}>
+              <option value="">All brands</option>
+              {data?.brands.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </label>
           <Field
             label="Status"
             value={status}
@@ -423,73 +467,92 @@ export function Projects() {
             label="Sort by"
             value={sort}
             on={sortBy}
-            options={["Newest first", "Oldest first", "Display order"]}
+            options={["Newest first", "Oldest first", "Title", "Display order"]}
           />
         </div>
-        <div className="spread">
-          <p>
-            {items.length} projects · Original records show — for unknown update
-            dates.
-          </p>
-          <Views grid={grid} on={view} />
-        </div>
-        <ProjectTable
-          items={items.slice((current - 1) * 8, current * 8)}
-          grid={grid}
-        />
-        <div className="spread">
-          <small>
-            Page {current} of {pages}
-          </small>
-          <div className="row">
-            <button
-              className="act"
-              disabled={current === 1}
-              onClick={() => go(current - 1)}
-            >
-              Previous
-            </button>
-            <button
-              className="act"
-              disabled={current === pages}
-              onClick={() => go(current + 1)}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        {!data || query.error ? (
+          <Loading query={query} />
+        ) : (
+          <>
+            <div className="spread">
+              <p>
+                {total} {total === 1 ? "project" : "projects"}
+              </p>
+              <Views grid={grid} on={view} />
+            </div>
+            {!total && (q || cat || brand || status !== "All statuses") ? (
+              <p>No matches. Try changing your filters.</p>
+            ) : (
+              <ProjectTable items={data.items} grid={grid} />
+            )}
+            <Pages page={page} total={total} on={go} />
+          </>
+        )}
       </Panel>
     </>
   );
 }
 export function Editor({ id }: { id?: string }) {
-  const { data, set, notify } = useStudio();
-  const nav = useNavigate();
-  const original = data.projects.find((p) => p.id === id);
-  const [p, edit] = useState<RecordItem>(
-    () =>
-      original ?? {
-        ...blank(),
-        category: data.categories[0]?.id ?? "",
-        order: data.projects.length + 1,
-      },
-  );
-  const [preview, show] = useState(false),
-    [error, fail] = useState("");
+  const query = usePortfolio({
+    mode: "editor",
+    ...(id !== undefined ? { id } : {}),
+  });
+  if (!query.data) return <Loading query={query} />;
+  const original = query.data.items[0];
   if (id && !original)
     return (
-      <Panel title="Project unavailable">
-        <p>This preview record may have reset.</p>
-        <Link className="green" to="/admin/projects">
-          Back to projects
-        </Link>
+      <Panel>
+        <p>Project not found.</p>
+        <Link to="/admin/projects">Back to projects</Link>
       </Panel>
     );
-  function patch(values: Partial<RecordItem>) {
-    edit((old) => ({ ...old, ...values }));
-    fail("");
+  return (
+    <Form
+      key={id ?? "new"}
+      original={original ?? initial()}
+      categories={query.data.categories}
+    />
+  );
+}
+function Form({
+  original,
+  categories,
+}: {
+  original: Project;
+  categories: Category[];
+}) {
+  const baseline = useRef(original);
+  const [p, edit] = useState(original),
+    [preview, show] = useState(false);
+  const id = p.id,
+    write = useWrite(),
+    nav = useNavigate(),
+    saved = useRef(false),
+    auto = useRef(!id);
+  const dirty = () => p !== baseline.current && !saved.current;
+  useBlocker({
+    shouldBlockFn: () =>
+      !saved.current &&
+      (write.busy || (dirty() && !window.confirm("Discard unsaved changes?"))),
+    enableBeforeUnload: dirty,
+  });
+  function patch(values: Partial<Project>) {
+    if ("slug" in values) auto.current = false;
+    edit((old) => ({
+      ...old,
+      ...values,
+      ...(values.title !== undefined && auto.current
+        ? { slug: slugify(values.title) }
+        : {}),
+      ...(values.category !== undefined
+        ? {
+            categoryName:
+              categories.find((c) => c.id === values.category)?.name ?? "",
+          }
+        : {}),
+    }));
   }
-  function field(key: keyof RecordItem, label: string, type = "text") {
+  function field(key: keyof Project, label: string, type = "text") {
     return (
       <Field
         label={label}
@@ -497,43 +560,39 @@ export function Editor({ id }: { id?: string }) {
         value={String(p[key])}
         on={(value) =>
           patch({
-            [key]: type === "number" ? Number(value) : value,
-            ...(key === "title" && (!p.slug || p.slug === slugify(p.title))
-              ? { slug: slugify(value) }
-              : {}),
+            [key]:
+              type === "number" && (value || key !== "year")
+                ? Number(value)
+                : value,
           })
         }
       />
     );
   }
-  function save(status: Status) {
-    const slug = slugify(p.slug || p.title);
-    if (!p.title.trim() || !slug || !p.category)
-      return fail("Add a title, URL slug and primary category.");
-    if (data.projects.some((item) => item.slug === slug && item.id !== p.id))
-      return fail("That URL slug is already in use.");
+  async function save(status: Status) {
     if (
-      p.external &&
-      (!URL.canParse(p.external) || !/^https?:\/\//i.test(p.external))
-    )
-      return fail("Provide an HTTP or HTTPS video URL.");
-    const item = changed({ ...p, id: p.id || uid(), slug, status });
-    set((d) => ({
-      ...d,
-      projects: id
-        ? d.projects.map((x) => (x.id === id ? item : x))
-        : [item, ...d.projects],
-    }));
-    notify(status + " · Preview only");
-    void nav({ to: "/admin/projects" });
+      await write.run(
+        payload(p, status),
+        status === "Published"
+          ? "Project published successfully."
+          : status === "Draft"
+            ? "Project saved as draft."
+            : id
+              ? "Project updated successfully."
+              : "Project created successfully.",
+      )
+    ) {
+      saved.current = true;
+      await nav({ to: "/admin/projects" });
+    }
   }
   return (
     <>
       <Heading
         title={id ? "Edit Project" : "Add Project"}
-        sub="Saving and publishing affect this preview only."
+        sub="Saved changes persist in Supabase. The public site still uses static content."
       />
-      <div className="split">
+      <fieldset disabled={write.busy} className="split min-w-0">
         <div className="stack">
           <Panel title="Project information">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -552,7 +611,7 @@ export function Editor({ id }: { id?: string }) {
                   }
                 >
                   <option value="">Select category</option>
-                  {data.categories.map((c) => (
+                  {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
@@ -563,7 +622,7 @@ export function Editor({ id }: { id?: string }) {
             <div>
               <h3>Additional categories</h3>
               <div className="row mt-3">
-                {data.categories
+                {categories
                   .filter((c) => c.id !== p.category)
                   .map((c) => (
                     <Check
@@ -586,6 +645,15 @@ export function Editor({ id }: { id?: string }) {
             {field("overview", "Detailed project overview", "area")}
           </Panel>
           <Panel title="Project media">
+            <p>
+              Local files and captured images are temporary previews only. Only
+              existing media references, metadata and HTTPS links are saved.
+            </p>
+            <References p={p} patch={patch} />
+            {field("seconds", "Duration in seconds")}
+            {field("aspect", "Aspect ratio")}
+            {field("position", "Thumbnail position")}
+
             <Drop
               label="Main video"
               kind="Video"
@@ -594,8 +662,11 @@ export function Editor({ id }: { id?: string }) {
               on={(a) =>
                 patch({
                   video: a?.url ?? "",
+                  ...(a?.duration ? { seconds: String(a.duration) } : {}),
                   duration: a?.duration ? time(a.duration) : "",
-                  aspect: a?.width && a.height ? ratio(a.width, a.height) : "",
+                  ...(a?.width && a.height
+                    ? { aspect: ratio(a.width, a.height) }
+                    : {}),
                 })
               }
             />
@@ -641,7 +712,7 @@ export function Editor({ id }: { id?: string }) {
           <Panel title="Creative details">
             {field("role", "My role")}
             {field("approach", "Creative approach", "area")}
-            {field("tools", "Tools used")}
+            {field("tools", "Tools used (comma separated)")}
             <div className="grid gap-3 sm:grid-cols-3">
               {field("year", "Project year", "number")}
               {field("platform", "Target platform")}
@@ -663,7 +734,11 @@ export function Editor({ id }: { id?: string }) {
               on={(v) => patch({ featured: v })}
             />
             {field("order", "Display order", "number")}
-            <button className="act" onClick={() => save(p.status)}>
+            <button
+              disabled={write.busy}
+              className="act"
+              onClick={() => save(p.status)}
+            >
               Save changes
             </button>
           </Panel>
@@ -673,26 +748,28 @@ export function Editor({ id }: { id?: string }) {
             </div>
           </Panel>
         </div>
-      </div>
-      {error && (
-        <p
-          role="alert"
-          className="danger sticky bottom-20 z-10 rounded-lg bg-[var(--surface)] p-3"
-        >
-          {error}
-        </p>
-      )}
+      </fieldset>
+      {write.busy && <p role="status">Saving...</p>}
+      <Feedback error={write.error} />
       <div className="row divider">
         <Link to="/admin/projects" className="act">
           Cancel
         </Link>
-        <button className="act" onClick={() => save("Draft")}>
+        <button
+          disabled={write.busy}
+          className="act"
+          onClick={() => save("Draft")}
+        >
           Save Draft
         </button>
         <button className="act" onClick={() => show(true)}>
           Preview Project
         </button>
-        <button className="act primary" onClick={() => save("Published")}>
+        <button
+          disabled={write.busy}
+          className="act primary"
+          onClick={() => save("Published")}
+        >
           Publish Project
         </button>
       </div>

@@ -61,7 +61,7 @@ function replace(data: Studio, old: string, next: Asset | null): Studio {
   return {
     ...data,
     assets: data.assets.filter((a) => a.url !== old),
-    projects: data.projects.map((p) => ({
+    demoProjects: data.demoProjects.map((p) => ({
       ...p,
       thumbnail: swap(p.thumbnail),
       video: swap(p.video),
@@ -275,7 +275,7 @@ export function Drop({
 }
 function usage(d: Studio, url: string) {
   return [
-    ...d.projects.filter((p) => uses(p, url)).map((p) => p.title),
+    ...d.demoProjects.filter((p) => uses(p, url)).map((p) => p.title),
     ...d.services.filter((s) => s.image === url).map((s) => s.title),
     ...Object.keys(d.fields).filter((k) => d.fields[k] === url),
   ];

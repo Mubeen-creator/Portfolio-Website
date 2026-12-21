@@ -1,3 +1,10 @@
+import { ProjectPicker } from "./Portfolio";
+import {
+  recoverPassword,
+  checkAdmin,
+  signIn,
+  signOut,
+} from "@/lib/supabase/auth";
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -175,6 +182,49 @@ function Rail({
   );
 }
 export function AdminLayout() {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const verify = async () => {
+      if (document.hidden) return;
+      const allowed = await checkAdmin().catch(() => false);
+      if (active && !allowed) window.location.replace("/admin/login");
+    };
+    const channel =
+      typeof BroadcastChannel === "undefined"
+        ? null
+        : new BroadcastChannel("studio-session");
+    if (channel)
+      channel.onmessage = () => window.location.replace("/admin/login");
+    const timer = setInterval(verify, 300000);
+    window.addEventListener("pageshow", verify);
+    document.addEventListener("visibilitychange", verify);
+    return () => {
+      active = false;
+      channel?.close();
+      clearInterval(timer);
+      window.removeEventListener("pageshow", verify);
+      document.removeEventListener("visibilitychange", verify);
+    };
+  }, []);
+  async function logout() {
+    setLeaving(true);
+    try {
+      const revoked = await signOut();
+      if (typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel("studio-session");
+        channel.postMessage("logout");
+        channel.close();
+      }
+      window.location.replace(
+        revoked ? "/admin/login" : "/admin/login?logout=local",
+      );
+    } catch {
+      notify("Sign out failed. Check your connection and retry.");
+      setLeaving(false);
+    }
+  }
+
   const [data, set] = useState(createPreview);
   const [mini, collapse] = useState(false),
     [drawer, open] = useState(false),
@@ -240,7 +290,7 @@ export function AdminLayout() {
     },
     exit: () => {
       open(false);
-      show("Leave preview");
+      show("Sign out");
     },
   };
   const match = (text: string) =>
@@ -305,7 +355,7 @@ export function AdminLayout() {
               {title}
             </nav>
             <div className="ml-3 hidden xl:block">
-              <Badge on>Development Preview</Badge>
+              <Badge on>Studio</Badge>
             </div>
             <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
               <button
@@ -342,12 +392,12 @@ export function AdminLayout() {
           </header>
           <main id="main-content" className="workarea stack">
             <div className="xl:hidden">
-              <Badge on>Development Preview</Badge>
+              <Badge on>Studio</Badge>
             </div>
             <Outlet />
             <small>
-              Local preview · Changes reset on reload or when leaving the
-              dashboard.
+              Projects and categories are saved. Other dashboard sections use
+              temporary sample data.
             </small>
           </main>
         </div>
@@ -365,21 +415,22 @@ export function AdminLayout() {
               {popup === "Admin Profile" && (
                 <>
                   <strong>{data.fields["Admin display name"]}</strong>
-                  <p>Administrator · Development Preview</p>
+                  <p>Administrator</p>
                   <Link to="/admin/settings" onClick={close} className="act">
                     Open settings
                   </Link>
                 </>
               )}
-              {popup === "Leave preview" && (
+              {popup === "Sign out" && (
                 <>
-                  <p>
-                    Sign out of this preview and discard temporary edits? No
-                    authentication session is active.
-                  </p>
-                  <Link to="/admin/login" className="act primary">
-                    Leave preview
-                  </Link>
+                  <p>Sign out and discard temporary dashboard edits?</p>
+                  <button
+                    className="act primary"
+                    disabled={leaving}
+                    onClick={logout}
+                  >
+                    {leaving ? "Signing out?" : "Confirm sign out"}
+                  </button>
                 </>
               )}
               {popup === "Notifications" && (
@@ -419,23 +470,20 @@ export function AdminLayout() {
                           {l[1]}
                         </Link>
                       ))}
-                    {data.projects
-                      .filter((p) => match(p.title + " " + p.brand))
-                      .map((p) => (
+                    <ProjectPicker
+                      key={query}
+                      search={query}
+                      render={(p) => (
                         <Link
-                          key={p.id}
+                          className="navitem"
                           to="/admin/projects/$projectId/edit"
                           params={{ projectId: p.id }}
-                          className="navitem"
                           onClick={close}
                         >
-                          {p.title} · {p.brand}
+                          {p.title} / {p.brand}
                         </Link>
-                      ))}
-                    {!links.some((l) => match(l[1])) &&
-                      !data.projects.some((p) =>
-                        match(p.title + " " + p.brand),
-                      ) && <p>No matches</p>}
+                      )}
+                    />
                   </div>
                 </>
               )}
@@ -448,6 +496,52 @@ export function AdminLayout() {
 }
 
 export function AdminAuthLayout() {
+  const [busy, loading] = useState(false);
+  const [error, message] = useState("");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("logout") === "local")
+      message(
+        "Signed out on this device. Server session revocation could not be confirmed.",
+      );
+  }, []);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const values = new FormData(event.currentTarget);
+    loading(true);
+    message("");
+    try {
+      if (help) {
+        const failure = await recoverPassword({
+          data: {
+            email: String(values.get("email")),
+            password: String(values.get("password")),
+            code: String(values.get("code")),
+          },
+        });
+        if (!failure) setHelp(false);
+        message(failure ?? "Password changed. Sign in with your new password.");
+        loading(false);
+        return;
+      }
+      const failure = await signIn({
+        data: {
+          email: String(values.get("email")),
+          password: String(values.get("password")),
+          remember: values.has("remember"),
+        },
+      });
+      if (!failure) {
+        window.location.replace("/admin");
+        return;
+      }
+      message(failure);
+    } catch {
+      message("Sign-in is unavailable. Please try again.");
+    }
+    loading(false);
+  }
+
   const [visible, toggle] = useState(false),
     [help, setHelp] = useState(false);
   return (
@@ -460,54 +554,93 @@ export function AdminAuthLayout() {
           <Brand />
           <h1>Studio Administration</h1>
           <p>
-            Authentication preview only. Credential entry is disabled until
-            Phase 2.
+            {help
+              ? "Use the recovery code sent from the Supabase Authentication dashboard. Ask the project owner to start recovery."
+              : "Sign in with your authorized administrator account."}
           </p>
-          <label className="field">
-            Email address
-            <input disabled type="email" autoComplete="off" />
-          </label>
-          <label className="field">
-            Password
-            <span className="relative">
+          <form
+            key={String(help)}
+            className="stack"
+            method="post"
+            onSubmit={submit}
+          >
+            <label className="field">
+              Email address
               <input
-                disabled
-                type={visible ? "text" : "password"}
-                autoComplete="off"
+                required
+                name="email"
+                type="email"
+                maxLength={254}
+                autoComplete="username"
               />
+            </label>
+            <label className="field">
+              {help ? "New password" : "Password"}
+              <span className="relative">
+                <input
+                  required
+                  name="password"
+                  type={visible ? "text" : "password"}
+                  autoComplete={help ? "new-password" : "current-password"}
+                />
+                <button
+                  type="button"
+                  aria-label={visible ? "Hide password" : "Show password"}
+                  onClick={() => toggle(!visible)}
+                  className="ico absolute right-1 top-1"
+                >
+                  {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </span>
+            </label>
+            {help && (
+              <label className="field">
+                Recovery code
+                <input
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  pattern="[0-9]{6,10}"
+                />
+              </label>
+            )}
+            <div className="spread">
+              {!help && (
+                <label className="row">
+                  <input type="checkbox" name="remember" />
+                  Remember me
+                </label>
+              )}
               <button
                 type="button"
-                aria-label={visible ? "Hide password" : "Show password"}
-                onClick={() => toggle(!visible)}
-                className="ico absolute right-1 top-1"
+                className="green"
+                disabled={busy}
+                onClick={() => {
+                  toggle(false);
+                  message("");
+                  setHelp(!help);
+                }}
               >
-                {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+                {help ? "Back to Sign In" : "Forgot Password?"}
               </button>
-            </span>
-          </label>
-          <div className="spread">
-            <label className="row">
-              <input type="checkbox" disabled />
-              Remember me
-            </label>
-            <button className="green" onClick={() => setHelp(!help)}>
-              Forgot Password?
+            </div>
+            {error && <p role="alert">{error}</p>}
+            <button
+              type="submit"
+              className="act primary"
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {busy
+                ? help
+                  ? "Updating..."
+                  : "Signing in..."
+                : help
+                  ? "Update password"
+                  : "Sign In"}
             </button>
-          </div>
-          {help && (
-            <p>
-              Password recovery will be available with authentication in Phase
-              2.
-            </p>
-          )}
-          <button className="act" disabled>
-            Sign In
-          </button>
-          {import.meta.env.DEV && (
-            <Link className="act primary" to="/admin">
-              Preview Dashboard <ArrowUpRight size={16} />
-            </Link>
-          )}
+          </form>
         </Panel>
       </div>
     </main>

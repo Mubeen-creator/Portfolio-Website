@@ -230,8 +230,8 @@ export function createPreview() {
     "Admin display name": user.fullName,
   };
   return {
-    projects,
-    categories,
+    demoProjects: projects,
+    demoCategories: categories,
     assets,
     messages,
     fields,

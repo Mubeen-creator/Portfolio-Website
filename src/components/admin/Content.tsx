@@ -1,219 +1,12 @@
+import { Featured } from "./Categories";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import {
-  useStudio,
-  move,
-  slugify,
-  uid,
-  type Studio,
-} from "@/data/admin/preview";
+import { useStudio, move, uid, type Studio } from "@/data/admin/preview";
 import { Drop } from "./Media";
 import { Storage } from "./Dashboard";
-import {
-  Field,
-  Check,
-  Badge,
-  Heading,
-  Panel,
-  Confirm,
-  Modal,
-  Order,
-  Tabs,
-} from "./UI";
+import { Field, Check, Badge, Heading, Panel, Modal, Order, Tabs } from "./UI";
 
-type Category = Studio["categories"][number];
-export function Categories() {
-  const { data, set } = useStudio();
-  const [draft, edit] = useState<Category | null>(null),
-    [assigned, assign] = useState<string[]>([]),
-    [remove, ask] = useState<Category | null>(null);
-  const { categories, projects } = data;
-  const count = (c: Category) =>
-    projects.filter((p) => [p.category, ...p.extra].includes(c.id));
-  const valid =
-    draft &&
-    draft.name.trim() &&
-    slugify(draft.slug) &&
-    !categories.some(
-      (c) =>
-        c.id !== draft.id &&
-        (c.slug === slugify(draft.slug) ||
-          c.name.toLowerCase() === draft.name.trim().toLowerCase()),
-    ) &&
-    draft.name.trim().toLowerCase() !== "all work";
-  function save(c: Category, deleting = false) {
-    const item = {
-      ...c,
-      id: c.id || uid(),
-      slug: slugify(c.slug),
-      name: c.name.trim(),
-    };
-    set((d) => ({
-      ...d,
-      categories: deleting
-        ? d.categories.filter((x) => x.id !== item.id)
-        : c.id
-          ? d.categories.map((x) => (x.id === c.id ? item : x))
-          : [...d.categories, item],
-      projects: d.projects.map((p) => {
-        const ids = [p.category, ...p.extra].filter(Boolean);
-        if (deleting || !assigned.includes(p.id)) {
-          const rest = ids.filter((x) => x !== item.id);
-          return { ...p, category: rest[0] ?? "", extra: rest.slice(1) };
-        }
-        if (ids.includes(item.id)) return p;
-        return p.category
-          ? { ...p, extra: [...p.extra, item.id] }
-          : { ...p, category: item.id };
-      }),
-      services: deleting
-        ? d.services.map((s) => ({
-            ...s,
-            categories: s.categories.filter((x) => x !== item.id),
-          }))
-        : d.services,
-    }));
-    edit(null);
-  }
-  return (
-    <>
-      <Heading
-        title="Categories"
-        sub={
-          "All Work · " + projects.length + " projects across all categories"
-        }
-      >
-        <button
-          className="act primary"
-          onClick={() => {
-            assign([]);
-            edit({ id: "", name: "", slug: "", visible: true });
-          }}
-        >
-          <Plus size={16} />
-          Add category
-        </button>
-      </Heading>
-      <Panel>
-        {categories.map((c, i) => (
-          <div className="spread divider" key={c.id}>
-            <button
-              className="text-left"
-              onClick={() => {
-                edit(c);
-                assign(count(c).map((p) => p.id));
-              }}
-            >
-              <strong>{c.name}</strong>
-              <p>
-                /{c.slug} · {count(c).length} projects
-              </p>
-            </button>
-            <div className="row">
-              <Check
-                label="Visible"
-                value={c.visible}
-                on={(visible) =>
-                  set({
-                    ...data,
-                    categories: categories.map((x) =>
-                      x === c ? { ...x, visible } : x,
-                    ),
-                  })
-                }
-              />
-              <button
-                className="act"
-                onClick={() => {
-                  edit(c);
-                  assign(count(c).map((p) => p.id));
-                }}
-              >
-                Edit
-              </button>
-              <Order
-                index={i}
-                total={categories.length}
-                move={(delta) =>
-                  set({ ...data, categories: move(categories, i, delta) })
-                }
-                remove={() => ask(c)}
-              />
-            </div>
-          </div>
-        ))}
-      </Panel>
-      {draft && (
-        <Modal
-          title={draft.id ? "Edit category" : "Add category"}
-          close={() => edit(null)}
-        >
-          <div className="stack">
-            <Field
-              label="Category name"
-              value={draft.name}
-              on={(name) =>
-                edit({
-                  ...draft,
-                  name,
-                  slug:
-                    draft.slug === slugify(draft.name)
-                      ? slugify(name)
-                      : draft.slug,
-                })
-              }
-            />
-            <Field
-              label="Slug"
-              value={draft.slug}
-              on={(slug) => edit({ ...draft, slug })}
-            />
-            <small>
-              Use a unique name and URL slug. All Work is automatic.
-            </small>
-            <Check
-              label="Visible"
-              value={draft.visible}
-              on={(visible) => edit({ ...draft, visible })}
-            />
-            <h2>Assign projects</h2>
-            <div className="grid max-h-52 gap-3 overflow-auto">
-              {projects.map((p) => (
-                <Check
-                  key={p.id}
-                  label={p.title}
-                  value={assigned.includes(p.id)}
-                  on={(v) =>
-                    assign(
-                      v
-                        ? [...assigned, p.id]
-                        : assigned.filter((x) => x !== p.id),
-                    )
-                  }
-                />
-              ))}
-            </div>
-            <button
-              className="act primary"
-              disabled={!valid}
-              onClick={() => save(draft)}
-            >
-              Save category
-            </button>
-          </div>
-        </Modal>
-      )}
-      {remove && (
-        <Confirm
-          label={"Remove " + remove.name + " and its assignments"}
-          close={() => ask(null)}
-          run={() => save(remove, true)}
-        />
-      )}
-    </>
-  );
-}
-
+export { Categories } from "./Categories";
 function Fields({ names }: { names: string[] }) {
   const { data, set } = useStudio();
   return (
@@ -325,7 +118,10 @@ export function Homepage() {
   const f = data.fields;
   return (
     <>
-      <ContentHeading title="Homepage" />
+      <Heading
+        title="Homepage"
+        sub="Featured projects save to Supabase. Other edits apply only to this temporary preview."
+      />
       <div className="split">
         <div className="stack">
           <Panel title="Hero">
@@ -356,25 +152,7 @@ export function Homepage() {
               on={(availability) => set({ ...data, availability })}
             />
           </Panel>
-          <Panel title="Featured projects">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {data.projects.map((p) => (
-                <Check
-                  key={p.id}
-                  label={p.title}
-                  value={p.featured}
-                  on={(featured) =>
-                    set({
-                      ...data,
-                      projects: data.projects.map((x) =>
-                        p === x ? { ...x, featured } : x,
-                      ),
-                    })
-                  }
-                />
-              ))}
-            </div>
-          </Panel>
+          <Featured />
         </div>
         <div className="xl:sticky xl:top-20">
           <Panel title="Homepage preview">
@@ -413,7 +191,7 @@ export function Homepage() {
               )
             )}
             <small>
-              {data.projects.filter((x) => x.featured).length} featured projects
+              <Featured countOnly />
             </small>
             <strong>{f["Closing CTA"]}</strong>
           </Panel>
@@ -509,7 +287,7 @@ export function Services() {
             />
             <h3>Portfolio categories</h3>
             <div className="row">
-              {data.categories.map((c) => (
+              {data.demoCategories.map((c) => (
                 <Check
                   key={c.id}
                   label={c.name}
@@ -648,8 +426,8 @@ export function Settings() {
           <Fields names={tabs[tab] ?? []} />
           {tab === "Account" && (
             <p>
-              Password management and two-factor authentication are reserved for
-              Phase 2.
+              Use the login screen for administrator password recovery.
+              Two-factor authentication is not connected.
             </p>
           )}
           {tab === "Storage" && (

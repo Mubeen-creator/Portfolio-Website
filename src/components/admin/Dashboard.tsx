@@ -1,3 +1,5 @@
+import { Loading } from "./Portfolio";
+import { usePortfolio } from "@/lib/admin/usePortfolio";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -68,54 +70,83 @@ function Stats({
         "Total Projects",
         "Published Projects",
         "Draft Projects",
-        "New Inquiries",
+        "Hidden Projects",
+        "Archived Projects",
+        "Featured Projects",
+        "Total Categories",
+        "New Inquiries (sample)",
       ];
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-5">
-      {[FolderOpen, Globe, FilePenLine, Mail].map((Icon, i) => (
-        <div
-          className="panel flex min-h-36 flex-col justify-between gap-2"
-          key={i}
-        >
-          <div className="spread">
-            <span className="font-medium">{labels[i]}</span>
-            <Icon className={i === 3 ? "green" : "muted"} size={18} />
+      {[
+        FolderOpen,
+        Globe,
+        FilePenLine,
+        Mail,
+        FolderOpen,
+        Globe,
+        FolderOpen,
+        Mail,
+      ]
+        .slice(0, counts.length)
+        .map((Icon, i) => (
+          <div
+            className="panel flex min-h-36 flex-col justify-between gap-2"
+            key={i}
+          >
+            <div className="spread">
+              <span className="font-medium">{labels[i]}</span>
+              <Icon className={i === 3 ? "green" : "muted"} size={18} />
+            </div>
+            <strong className="font-display text-[34px] tracking-tight">
+              {counts[i]?.toLocaleString("en-US")}
+            </strong>
+            <small>
+              {analytics
+                ? "Sample period total"
+                : [
+                    "All portfolio records",
+                    "Published records",
+                    "Work in progress",
+                    "Hidden records",
+                    "Archived records",
+                    "Marked featured",
+                    "All categories",
+                    "Unread · Sample inbox",
+                  ][i]}
+            </small>
           </div>
-          <strong className="font-display text-[34px] tracking-tight">
-            {counts[i]?.toLocaleString("en-US")}
-          </strong>
-          <small>
-            {analytics
-              ? "Sample period total"
-              : [
-                  "All portfolio records",
-                  "Visible in preview",
-                  "Work in progress",
-                  "Unread · Sample inbox",
-                ][i]}
-          </small>
-        </div>
-      ))}
+        ))}
     </div>
   );
 }
 export function Dashboard() {
   const { data } = useStudio();
-  const { projects, messages } = data;
+  const { messages } = data;
+  const query = usePortfolio({ mode: "dashboard" }),
+    stats = query.data?.stats;
   return (
     <>
       <Heading
         title="Welcome back, Mubeen."
         sub="Here's what's happening with your portfolio."
       />
-      <Stats
-        counts={[
-          projects.length,
-          projects.filter((p) => p.status === "Published").length,
-          projects.filter((p) => p.status === "Draft").length,
-          messages.filter(unread).length,
-        ]}
-      />
+      {stats && !query.error ? (
+        <Stats
+          counts={[
+            stats.total,
+            stats.published,
+            stats.draft,
+            stats.hidden,
+            stats.archived,
+            stats.featured,
+            stats.categories,
+            messages.filter(unread).length,
+          ]}
+        />
+      ) : (
+        <Loading query={query} />
+      )}
       <div className="row">
         {(
           [
@@ -139,18 +170,9 @@ export function Dashboard() {
           </Link>
         }
       >
-        <ProjectTable
-          compact
-          items={[...projects]
-            .sort(
-              (a, b) => b.updated.localeCompare(a.updated) || b.year - a.year,
-            )
-            .slice(0, 4)}
-        />
-        <small>
-          Original projects use project year for sorting. Exact update dates are
-          unavailable.
-        </small>
+        {query.data && !query.error && (
+          <ProjectTable compact items={query.data.items} />
+        )}
       </Panel>
       <div className="split">
         <Panel title="Recent inquiries" action={<Badge>Sample inbox</Badge>}>
@@ -253,7 +275,7 @@ export function Analytics() {
       </Panel>
       <div className="grid gap-5 lg:grid-cols-3">
         <Panel title="Most viewed projects">
-          {data.projects.slice(0, 4).map((p, i) => (
+          {data.demoProjects.slice(0, 4).map((p, i) => (
             <div className="spread" key={p.id}>
               <span>{p.title}</span>
               <small>{Math.round(totals[1]! * (0.3 - i * 0.065))} views</small>

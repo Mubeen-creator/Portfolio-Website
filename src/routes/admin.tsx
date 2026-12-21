@@ -1,16 +1,21 @@
 import {
   createFileRoute,
-  notFound,
+  redirect,
   Outlet,
   useMatches,
 } from "@tanstack/react-router";
 import { AdminLayout } from "@/components/admin/Layout";
 
-function requirePreview() {
-  if (!import.meta.env.DEV || import.meta.env.PROD) throw notFound();
-}
+import { checkAdmin } from "@/lib/supabase/auth";
 export const Route = createFileRoute("/admin")({
-  beforeLoad: requirePreview,
+  beforeLoad: async ({ location }) => {
+    const login = location.pathname.replace(/\/$/, "") === "/admin/login";
+    const authorized = await checkAdmin().catch(() => false);
+    if (!login && !authorized)
+      throw redirect({ to: "/admin/login", replace: true });
+    if (login && authorized) throw redirect({ to: "/admin", replace: true });
+  },
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () => ({
     meta: [
       { title: "Studio Admin · Mubeen" },
@@ -24,6 +29,6 @@ function AdminBoundary() {
   const login = useMatches({
     select: (matches) => matches.some((m) => m.routeId === "/admin/login"),
   });
-  if (!import.meta.env.DEV) return null;
+
   return login ? <Outlet /> : <AdminLayout />;
 }
