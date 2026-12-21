@@ -1,3 +1,4 @@
+import { fallbackImage } from "@/lib/public/useWebsite";
 import { useEffect, useRef, useState } from "react";
 import {
   Loader2,
@@ -329,6 +330,7 @@ export function VideoPlayer({
       {(!started || errored) && (
         <div className="relative h-full w-full bg-background-2">
           <img
+            onError={fallbackImage}
             src={poster}
             alt={posterAlt ?? title}
             className="h-full w-full object-contain"

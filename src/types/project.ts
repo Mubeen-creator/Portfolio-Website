@@ -4,25 +4,8 @@
  * UI components consume this shape only — swap the repository source later
  * without changing visual components.
  */
-export type ProjectCategory =
-  | "DTC Ads"
-  | "AI UGC"
-  | "AI Storytelling"
-  | "AI Commercials"
-  | "AI Animation"
-  | "AI Song Ads"
-  | "AI VSLs";
-
-export type WorkFilterKey =
-  | "ALL"
-  | "DTC_ADS"
-  | "AI_UGC"
-  | "AI_STORYTELLING"
-  | "AI_COMMERCIALS"
-  | "AI_ANIMATION"
-  | "AI_SONG_ADS"
-  | "AI_VSLS";
-
+export type ProjectCategory = string;
+export type WorkFilterKey = string;
 export type ProjectMediaType = "video" | "image" | "ai-video" | "motion";
 
 export type ProjectVideoType = "youtube" | "short-form" | "motion" | "image";
@@ -63,7 +46,12 @@ export interface Project {
   thumbnail: string;
   thumbnailPosition?: string;
   aspect: MediaAspect;
-  year: number;
+  year: number | null;
+  ratio?: string;
+  overview?: string;
+  platform?: string;
+  format?: string;
+  external?: string;
   duration: string;
   tags: string[];
   tools?: string[];

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import {
@@ -10,15 +10,8 @@ import { LineReveal, Reveal } from "@/components/motion/Reveal";
 import { WorkFilterBar } from "@/components/work/WorkFilterBar";
 import { ArchiveProjectCard } from "@/components/work/ArchiveProjectCard";
 import { VideoModal } from "@/components/video/VideoModal";
-import {
-  countProjectsByFilter,
-  filterProjects,
-  getSiteConfig,
-} from "@/data/repository";
-import { isValidWorkFilter } from "@/data/work-projects";
+import { useWebsite } from "@/lib/public/useWebsite";
 import type { Project, WorkFilterKey } from "@/types/project";
-
-const STORAGE_KEY = "mubeen-work-filter";
 
 interface WorkArchiveProps {
   initialCategory?: string | undefined;
@@ -27,53 +20,32 @@ interface WorkArchiveProps {
 export function WorkArchive({ initialCategory }: WorkArchiveProps) {
   const navigate = useNavigate();
 
-  const siteConfig = getSiteConfig();
-
-  const resolvedInitial: WorkFilterKey = isValidWorkFilter(initialCategory)
-    ? initialCategory
-    : "ALL";
-  const [activeFilter, setActiveFilter] =
-    useState<WorkFilterKey>(resolvedInitial);
+  const { projects, categories } = useWebsite();
+  const siteConfig = {
+    categories: [
+      { key: "ALL", label: "All Work", matches: [] },
+      ...categories.map((c) => ({ ...c, matches: [c.label] })),
+    ],
+  };
+  const selected = categories.find(
+    (c) =>
+      c.key === initialCategory ||
+      c.key === initialCategory?.toLowerCase().replaceAll("_", "-"),
+  );
+  const activeFilter = selected?.key ?? "ALL";
   const [previewProject, setPreviewProject] = useState<Project | null>(null);
-
-  useEffect(() => {
-    if (isValidWorkFilter(initialCategory)) {
-      setActiveFilter(initialCategory);
-      try {
-        sessionStorage.setItem(STORAGE_KEY, initialCategory);
-      } catch {
-        // Ignore storage errors
-      }
-    } else if (!initialCategory) {
-      try {
-        const saved = sessionStorage.getItem(STORAGE_KEY);
-        if (isValidWorkFilter(saved) && saved !== "ALL") {
-          setActiveFilter(saved);
-        } else {
-          setActiveFilter("ALL");
-        }
-      } catch {
-        setActiveFilter("ALL");
-      }
-    }
-  }, [initialCategory]);
-
-  const counts = useMemo(() => {
-    const map = {} as Record<WorkFilterKey, number>;
-    for (const cat of siteConfig.categories) {
-      map[cat.key] = countProjectsByFilter(cat.key);
-    }
-    return map;
-  }, [siteConfig.categories]);
-
-  const filtered = useMemo(() => filterProjects(activeFilter), [activeFilter]);
+  const counts = Object.fromEntries(
+    siteConfig.categories.map((c) => [
+      c.key,
+      c.key === "ALL"
+        ? projects.length
+        : projects.filter((p) => p.categories?.includes(c.label)).length,
+    ]),
+  );
+  const filtered = selected
+    ? projects.filter((p) => p.categories?.includes(selected.label))
+    : projects;
   function handleSelectFilter(filter: WorkFilterKey) {
-    setActiveFilter(filter);
-    try {
-      sessionStorage.setItem(STORAGE_KEY, filter);
-    } catch {
-      // Ignore storage errors
-    }
     navigate({
       to: "/work",
       search: filter === "ALL" ? {} : { category: filter },
@@ -116,8 +88,7 @@ export function WorkArchive({ initialCategory }: WorkArchiveProps) {
               as="p"
               className="max-w-md text-[15px] leading-relaxed text-foreground-2 md:pb-1 md:text-[17px]"
             >
-              DTC ads, AI UGC, cinematic AI commercials, storytelling,
-              animation, song ads and VSLs.
+              {categories.map((c) => c.label).join(", ")}
             </Reveal>
           </div>
         </div>
@@ -166,20 +137,26 @@ export function WorkArchive({ initialCategory }: WorkArchiveProps) {
           ) : (
             <div className="rounded-lg bg-card/60 px-6 py-16 text-center">
               <p className="font-display text-2xl font-semibold text-foreground">
-                No projects in this category yet.
+                {projects.length
+                  ? "No projects in this category yet."
+                  : "No published work yet."}
               </p>
               <p className="mt-2 text-[16px] text-foreground-2">
-                Explore another category or view the full archive.
+                {projects.length
+                  ? "Explore another category or view the full archive."
+                  : "New projects will appear here when published."}
               </p>
-              <div className="mt-6">
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => handleSelectFilter("ALL")}
-                >
-                  View All Work
-                </Button>
-              </div>
+              {!!projects.length && (
+                <div className="mt-6">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => handleSelectFilter("ALL")}
+                  >
+                    View All Work
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>

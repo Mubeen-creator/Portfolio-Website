@@ -1,14 +1,15 @@
+import { useWebsite } from "@/lib/public/useWebsite";
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { ButtonLink, ArrowIcon } from "@/components/ui/brand-button";
-import { siteConfig, personalInfo } from "@/data/site";
+import { siteConfig } from "@/data/site";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-export const navLinks = siteConfig.mainNav;
+const navLinks = siteConfig.mainNav;
 
 function isRouteActive(pathname: string, to: string): boolean {
   if (to === "/") return pathname === "/";
@@ -16,6 +17,7 @@ function isRouteActive(pathname: string, to: string): boolean {
 }
 
 export function Navbar() {
+  const { site, home } = useWebsite();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
@@ -85,7 +87,17 @@ export function Navbar() {
             onClick={() => setOpen(false)}
             className="inline-flex min-h-11 shrink-0 items-center font-display text-[20px] font-bold tracking-[-0.03em] text-foreground transition-opacity duration-200 hover:opacity-85 md:text-[22px]"
           >
-            {siteConfig.brandName}
+            {site.logo && (
+              <img
+                className="mr-2 size-8 object-contain"
+                src={site.logo}
+                alt=""
+                onError={(e) => (e.currentTarget.hidden = true)}
+              />
+            )}
+            <span className="max-w-[40vw] truncate">
+              {site.brand || site.name || "Portfolio"}
+            </span>
             <span className="text-accent-text">.</span>
           </Link>
 
@@ -111,7 +123,9 @@ export function Navbar() {
                       aria-hidden
                       className={cn(
                         "absolute inset-x-0 bottom-2 h-[2px] origin-left rounded-full bg-accent transition-transform duration-200 ease-[var(--ease-out-expo)]",
-                        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
+                        active
+                          ? "scale-x-100"
+                          : "scale-x-0 group-hover:scale-x-100",
                       )}
                     />
                   </Link>
@@ -125,20 +139,26 @@ export function Navbar() {
             <ThemeToggle />
             <div className="hidden md:block">
               <ButtonLink to="/contact" size="md">
-                Let&apos;s Work <ArrowIcon />
+                {home.secondary || "Contact"} <ArrowIcon />
               </ButtonLink>
             </div>
             <button
               ref={toggleBtnRef}
               type="button"
               data-cursor="default"
-              aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+              aria-label={
+                open ? "Close navigation menu" : "Open navigation menu"
+              }
               aria-expanded={open}
               aria-controls="mobile-nav-drawer"
               onClick={() => (open ? handleClose() : setOpen(true))}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-foreground/8 text-foreground transition-colors duration-200 hover:bg-foreground/14 md:hidden"
             >
-              {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+              {open ? (
+                <X className="h-5 w-5" aria-hidden />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden />
+              )}
             </button>
           </div>
         </nav>
@@ -170,7 +190,9 @@ export function Navbar() {
                       onClick={() => setOpen(false)}
                       className={cn(
                         "flex min-h-16 items-center justify-between py-4 transition-colors duration-200",
-                        active ? "text-accent-text" : "text-foreground hover:text-accent-text",
+                        active
+                          ? "text-accent-text"
+                          : "text-foreground hover:text-accent-text",
                       )}
                     >
                       <span className="font-display text-[clamp(2rem,9vw,2.75rem)] font-semibold leading-none tracking-[-0.025em] uppercase">
@@ -192,15 +214,22 @@ export function Navbar() {
             </ul>
 
             <div className="mt-8 flex flex-col gap-5 border-t border-border pt-6">
-              <div className="flex items-center gap-2.5 text-[15px] text-foreground-2">
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
-                  <span className="animate-pulse-dot absolute inline-flex h-full w-full rounded-full bg-accent" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-                </span>
-                <span>{personalInfo.availabilityLabel}</span>
-              </div>
-              <ButtonLink to="/contact" size="lg" className="w-full" onClick={() => setOpen(false)}>
-                Let&apos;s Work <ArrowIcon />
+              {home.available && (
+                <div className="flex items-center gap-2.5 text-[15px] text-foreground-2">
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                    <span className="animate-pulse-dot absolute inline-flex h-full w-full rounded-full bg-accent" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+                  </span>
+                  <span>{home.label || site.availability}</span>
+                </div>
+              )}
+              <ButtonLink
+                to="/contact"
+                size="lg"
+                className="w-full"
+                onClick={() => setOpen(false)}
+              >
+                {home.secondary || "Contact"} <ArrowIcon />
               </ButtonLink>
             </div>
           </motion.div>

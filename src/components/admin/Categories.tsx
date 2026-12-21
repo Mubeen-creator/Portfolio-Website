@@ -16,9 +16,7 @@ export function Featured({ countOnly = false }: { countOnly?: boolean }) {
     ) : null;
   return (
     <Panel title="Featured projects">
-      <small>
-        These selections save to Supabase. Public content remains static.
-      </small>
+      <small>Published selections appear on the homepage after refresh.</small>
       <fieldset disabled={w.busy}>
         <ProjectPicker
           render={(p) => (

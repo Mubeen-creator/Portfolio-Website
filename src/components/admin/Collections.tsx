@@ -227,7 +227,7 @@ export function Services() {
     <>
       <Heading
         title="Services"
-        sub="Edit services and their portfolio categories. Public pages remain static."
+        sub="Edit services and their portfolio categories. Only published services appear publicly."
       />
       <CollectionList
         section="services"

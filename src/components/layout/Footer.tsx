@@ -1,26 +1,29 @@
+import { useWebsite } from "@/lib/public/useWebsite";
 import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
 import { LineReveal } from "@/components/motion/Reveal";
 import { ArrowDiagonal } from "@/components/ui/brand-button";
-import { email, linkedIn } from "@/lib/contact";
-import { personalInfo, siteConfig } from "@/data/site";
+import { siteConfig } from "@/data/site";
 export function Footer() {
+  const { site, home } = useWebsite();
+  const { email, links } = site;
+  const brand = site.brand || site.name || "Portfolio";
   const reduced = useReducedMotion();
   return (
     <footer className="border-t border-border bg-background-2">
       <div className="site-container pb-7 pt-12">
         <div className="grid gap-9 md:grid-cols-[2fr_1fr_1fr]">
           <div>
-            <p className="text-display text-2xl">{personalInfo.fullName}</p>
-            <p className="mt-3 text-foreground-2">
-              AI Creative Specialist
-              <br />
-              &amp; DTC Video Editor
+            <p className="text-display text-2xl">
+              {site.fullName || site.name}
             </p>
-            <p className="mt-4 flex items-center gap-2 text-sm">
-              <span className="size-2 rounded-full bg-accent" />
-              {personalInfo.availabilityLabel}
-            </p>
+            <p className="mt-3 text-foreground-2">{site.title}</p>
+            {home.available && (
+              <p className="mt-4 flex items-center gap-2 text-sm">
+                <span className="size-2 rounded-full bg-accent" />
+                {home.label || site.availability}
+              </p>
+            )}
           </div>
           <nav aria-label="Footer" className="flex flex-col items-start gap-2">
             {siteConfig.footerNav.map((item) => (
@@ -34,7 +37,9 @@ export function Footer() {
             ))}
           </nav>
           <div className="flex flex-col items-start gap-3 md:justify-self-end">
-            {(email || linkedIn) && <p className="text-eyebrow">Connect</p>}
+            {(email || links.length > 0) && (
+              <p className="text-eyebrow">Connect</p>
+            )}
             {email && (
               <a
                 className="flex items-center gap-2 hover:text-accent-text"
@@ -43,16 +48,17 @@ export function Footer() {
                 Email <ArrowDiagonal />
               </a>
             )}
-            {linkedIn && (
+            {links.map(({ label, href }) => (
               <a
+                key={label}
                 className="flex items-center gap-2 hover:text-accent-text"
-                href={linkedIn}
+                href={href}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                LinkedIn <ArrowDiagonal />
+                {label} <ArrowDiagonal />
               </a>
-            )}
+            ))}
             <button
               className="group flex items-center gap-3 py-2 hover:text-accent-text"
               onClick={() =>
@@ -78,12 +84,16 @@ export function Footer() {
           </div>
         </div>
         <div aria-hidden className="my-8 [container-type:inline-size]">
-          <div className="text-center font-display text-[22cqw] font-bold leading-none tracking-[-.065em] text-foreground/45">
+          <div
+            style={{ fontSize: Math.min(22, 133 / brand.length) + "cqw" }}
+            className="text-center font-display text-[22cqw] font-bold leading-none tracking-[-.065em] text-foreground/45"
+          >
             <LineReveal
               trigger="view"
               lines={[
                 <span key="mark">
-                  MUBEEN<span className="text-accent-text">.</span>
+                  {brand}
+                  <span className="text-accent-text">.</span>
                 </span>,
               ]}
             />
@@ -91,8 +101,8 @@ export function Footer() {
         </div>
         <div className="flex flex-wrap justify-between gap-2 text-sm text-foreground-2">
           <p>
-            &copy; {new Date().getFullYear()} Muhammad Mubeen. All rights
-            reserved.
+            &copy; {new Date().getFullYear()} {site.fullName || brand}. All
+            rights reserved.
           </p>
         </div>
       </div>

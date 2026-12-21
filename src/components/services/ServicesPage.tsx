@@ -11,14 +11,27 @@ import { LineReveal, Reveal, MediaReveal } from "@/components/motion/Reveal";
 import { ToolkitCarousel } from "@/components/shared/ToolkitCarousel";
 import { ArchiveProjectCard } from "@/components/work/ArchiveProjectCard";
 import { VideoModal } from "@/components/video/VideoModal";
-import { listFeaturedProjects, listServices } from "@/data/repository";
-import type { Service } from "@/data/services";
+import { useWebsite, fallbackImage } from "@/lib/public/useWebsite";
+import { frame, type Website } from "@/lib/public/content";
+import { services as artwork } from "@/data/services";
+type Service = Website["services"][number] & {
+  id: string;
+  index: string;
+  mediaLabel: string;
+};
 import type { Project } from "@/types/project";
 import { EASE_PREMIUM } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export function ServicesPage() {
-  const allServices = listServices();
+  const { services } = useWebsite();
+  const allServices = services.map((s, i) => ({
+    ...s,
+    id: String(i),
+    index: String(i + 1).padStart(2, "0"),
+    mediaLabel: s.title,
+    media: s.media || artwork.find((a) => a.title === s.title)?.media || frame,
+  }));
   const [previewProject, setPreviewProject] = useState<Project | null>(null);
 
   return (
@@ -27,7 +40,11 @@ export function ServicesPage() {
       className="relative overflow-clip pt-[var(--nav-height)]"
     >
       <ServicesHero services={allServices} />
-      <ServiceAccordionList services={allServices} />
+      {allServices.length ? (
+        <ServiceAccordionList services={allServices} />
+      ) : (
+        <p className="site-container py-12">No published services yet.</p>
+      )}
       <CreativeStatement />
       <ToolkitCarousel
         label="AI & DTC Toolkit"
@@ -81,7 +98,7 @@ function ServicesHero({ services }: { services: Service[] }) {
         </div>
 
         <div className="service-frames grid auto-rows-fr grid-cols-2 gap-3 lg:col-span-5">
-          {services.map((service, i) => (
+          {services.slice(0, 4).map((service, i) => (
             <MediaReveal
               key={service.id}
               trigger="mount"
@@ -89,6 +106,7 @@ function ServicesHero({ services }: { services: Service[] }) {
               className="relative aspect-[4/3] w-full overflow-hidden rounded-lg"
             >
               <img
+                onError={fallbackImage}
                 src={service.media}
                 alt={service.mediaLabel}
                 className="absolute inset-0 size-full object-cover"
@@ -257,6 +275,7 @@ function ServicePreviewMedia({ service }: { service: Service }) {
     <div className="relative overflow-hidden rounded-lg bg-background-2 shadow-soft">
       <div className="aspect-[16/10]">
         <img
+          onError={fallbackImage}
           src={service.media}
           alt={`${service.title} preview frame`}
           className="h-full w-full object-cover"
@@ -270,6 +289,7 @@ function ServicePreviewMedia({ service }: { service: Service }) {
 }
 
 function ServiceDetails({ service }: { service: Service }) {
+  const { categories } = useWebsite();
   const reduced = useMotionPreference();
   return (
     <div className="mt-6">
@@ -277,37 +297,51 @@ function ServiceDetails({ service }: { service: Service }) {
         {service.description}
       </p>
       <div className="mt-6 grid sm:grid-cols-2 gap-6 border-t border-border pt-5">
-        <div>
-          <p className="text-eyebrow mb-2.5">Deliverables</p>
-          <ul className="space-y-1.5 text-[15px] text-foreground">
-            {service.deliverables.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <p className="text-eyebrow mb-2.5">Capabilities</p>
-          <ul className="space-y-1.5 text-[15px] text-foreground-2">
-            {service.points.map((p, i) => (
-              <motion.li
-                key={p}
-                initial={reduced ? false : { opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.045 }}
-              >
-                {p}
-              </motion.li>
-            ))}
-          </ul>
-        </div>
+        {!!service.deliverables.length && (
+          <div>
+            <p className="text-eyebrow mb-2.5">Deliverables</p>
+            <ul className="space-y-1.5 text-[15px] text-foreground">
+              {service.deliverables.map((d, i) => (
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {!!service.points.length && (
+          <div>
+            <p className="text-eyebrow mb-2.5">Capabilities</p>
+            <ul className="space-y-1.5 text-[15px] text-foreground-2">
+              {service.points.map((p, i) => (
+                <motion.li
+                  key={i}
+                  initial={reduced ? false : { opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.045 }}
+                >
+                  {p}
+                </motion.li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
-        <p className="font-mono text-[13px] text-foreground-2">
-          {service.tools.join(" · ")}
+        <p className="flex flex-wrap gap-3 font-mono text-[13px] text-foreground-2">
+          {service.filters.map((key) => (
+            <ButtonLink
+              key={key}
+              to="/work"
+              search={{ category: key }}
+              variant="link"
+              size="none"
+            >
+              {categories.find((c) => c.key === key)?.label}
+            </ButtonLink>
+          ))}
         </p>
         <ButtonLink
           to="/work"
-          search={{ category: service.relatedFilter }}
+          search={service.filters[0] ? { category: service.filters[0] } : {}}
           variant="link"
           size="none"
           className="text-[15px]"
@@ -368,7 +402,8 @@ function WorkPreview({
 }: {
   onQuickPreview: (project: Project) => void;
 }) {
-  const picks = listFeaturedProjects().slice(0, 3);
+  const picks = useWebsite().projects.slice(0, 3);
+  if (!picks.length) return null;
   return (
     <section className="border-t border-border py-16 md:py-24">
       <div className="site-container">
@@ -402,6 +437,7 @@ function WorkPreview({
 }
 
 function FinalCTA() {
+  const { home } = useWebsite();
   return (
     <section className="accent-wash border-t border-border py-16 md:py-24">
       <div className="site-container flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
@@ -413,7 +449,7 @@ function FinalCTA() {
         </Reveal>
         <Reveal delay={0.1}>
           <ButtonLink to="/contact" size="lg">
-            Let&apos;s Work <ArrowDiagonal />
+            {home.secondary || "Contact"} <ArrowDiagonal />
           </ButtonLink>
         </Reveal>
       </div>

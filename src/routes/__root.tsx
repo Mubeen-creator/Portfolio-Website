@@ -1,8 +1,10 @@
+import { usePageResult } from "@/lib/public/useWebsite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   useMatches,
   HeadContent,
   Scripts,
@@ -105,13 +107,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { name: "author", content: "Muhammad Mubeen" },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" },
       ],
       links: [
         { rel: "stylesheet", href: appCss },
-        { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         {
           rel: "preconnect",
@@ -147,6 +146,9 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const page = usePageResult();
+  const loading = useRouterState({ select: (s) => s.isLoading });
+  const router = useRouter();
   const admin = useMatches({
     select: (matches) => matches.some((m) => m.routeId === "/admin"),
   });
@@ -154,7 +156,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
+      <ThemeProvider preferred={page?.site.theme} accent={page?.site.accent}>
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
@@ -167,9 +169,29 @@ function RootComponent() {
             <div aria-hidden className="grain-fixed" />
             <div className="flex min-h-screen flex-col">
               <Navbar />
+              {loading && (
+                <div
+                  role="status"
+                  className="fixed top-0 inset-x-0 h-0.5 bg-accent animate-pulse z-50"
+                >
+                  <span className="sr-only">Loading content</span>
+                </div>
+              )}
               <PageTransition>
                 {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-                <Outlet />
+                {page === null ? (
+                  <main id="main-content" className="site-container py-40">
+                    <h1 className="text-display text-5xl">
+                      Content temporarily unavailable
+                    </h1>
+                    <p className="my-6">Please try loading this page again.</p>
+                    <Button onClick={() => router.invalidate()}>
+                      Try again
+                    </Button>
+                  </main>
+                ) : (
+                  <Outlet />
+                )}
               </PageTransition>
               <Footer />
             </div>

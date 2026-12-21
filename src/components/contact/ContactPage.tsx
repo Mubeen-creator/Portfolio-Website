@@ -1,12 +1,10 @@
+import { useWebsite } from "@/lib/public/useWebsite";
 import { InquiryForm } from "./InquiryForm";
 import { useEffect, useState, useRef } from "react";
 import { Check, Copy } from "lucide-react";
 import { LineReveal, Reveal } from "@/components/motion/Reveal";
 import { ArrowDiagonal } from "@/components/ui/brand-button";
-import { email, linkedIn } from "@/lib/contact";
-import { personalInfo } from "@/data/site";
-
-function CopyEmail() {
+function CopyEmail({ email }: { email: string }) {
   const [status, set] = useState("");
   const timer = useRef<number>(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -46,13 +44,15 @@ function CopyEmail() {
 }
 
 export function ContactPage() {
+  const { site, home } = useWebsite();
+  const { email, links } = site;
   return (
     <main id="main-content" className="accent-wash pt-[var(--nav-height)]">
       <div className="site-container grid gap-12 py-12 md:py-20 lg:grid-cols-[2fr_3fr] lg:gap-16 xl:gap-24">
         <div className="min-w-0 [container-type:inline-size]">
           <p className="text-eyebrow flex items-center gap-3">
             <span className="size-2 rounded-full bg-accent" />
-            Contact / Availability
+            {home.available ? "Contact / Availability" : "Contact"}
           </p>
           <div className="mt-6 grid gap-6">
             <h1 className="text-display text-[min(14cqw,5.25rem)]">
@@ -78,7 +78,7 @@ export function ContactPage() {
             </Reveal>
           </div>
           <p className="mt-5 max-w-sm text-base text-foreground-2">
-            {personalInfo.availabilityDetail}
+            {home.available && (site.availability || home.label)}
           </p>
           {email && (
             <Reveal className="mt-12">
@@ -90,25 +90,25 @@ export function ContactPage() {
                 <span className="[overflow-wrap:anywhere]">{email}</span>
                 <ArrowDiagonal className="size-[.7em] shrink-0 transition-transform group-hover:-translate-y-1" />
               </a>
-              <CopyEmail />
+              <CopyEmail email={email} />
             </Reveal>
           )}
-          {linkedIn && (
-            <Reveal delay={0.12} className="mt-10">
+          {links.map(({ href, label }) => (
+            <Reveal key={label} delay={0.12} className="mt-10">
               <a
-                href={linkedIn}
+                href={href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex items-center gap-2 font-display text-3xl transition-colors hover:text-accent-text"
               >
-                LinkedIn{" "}
+                {label}{" "}
                 <ArrowDiagonal className="transition-transform group-hover:-translate-y-1" />
               </a>
               <p className="mt-2 text-foreground-2">
                 Connect with me professionally.
               </p>
             </Reveal>
-          )}
+          ))}
         </div>
         <InquiryForm />
       </div>

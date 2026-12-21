@@ -2,7 +2,8 @@ import { useMotionPreference } from "@/lib/motion";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { motion, useMotionValue } from "motion/react";
 import { Pause, Play } from "lucide-react";
-import { toolkitItems } from "@/data/services";
+import { useWebsite } from "@/lib/public/useWebsite";
+
 import { cn } from "@/lib/utils";
 
 interface ToolkitCarouselProps {
@@ -27,12 +28,18 @@ function wrapOffset(value: number, width: number): number {
  * - Pauses on hover, off-screen (IntersectionObserver), or manual pause toggle.
  * - Respects prefers-reduced-motion.
  */
-export function ToolkitCarousel({
+export function ToolkitCarousel(props: ToolkitCarouselProps) {
+  const { tools } = useWebsite();
+  return tools.length ? <Carousel {...props} key={tools.length} /> : null;
+}
+function Carousel({
   label = "Toolkit & Workflow",
   className,
   cycleSeconds = 38,
 }: ToolkitCarouselProps) {
-  const reduced = useMotionPreference();
+  const { tools: toolkitItems } = useWebsite();
+  const reduced = useMotionPreference() || toolkitItems.length === 1;
+  const [copies, setCopies] = useState(3);
   const rootRef = useRef<HTMLElement>(null);
   const measureRef = useRef<HTMLUListElement>(null);
 
@@ -61,6 +68,7 @@ export function ToolkitCarousel({
       const next = el.getBoundingClientRect().width;
       if (next > 0) {
         loopWidthRef.current = next;
+        setCopies(Math.max(3, Math.ceil(window.innerWidth / next) + 2));
         x.set(wrapOffset(x.get(), next));
       }
     };
@@ -68,6 +76,7 @@ export function ToolkitCarousel({
     updateWidth();
     const ro = new ResizeObserver(updateWidth);
     ro.observe(el);
+    if (rootRef.current) ro.observe(rootRef.current);
 
     let cancelled = false;
     if (document.fonts && document.fonts.ready) {
@@ -80,7 +89,7 @@ export function ToolkitCarousel({
       cancelled = true;
       ro.disconnect();
     };
-  }, [x]);
+  }, [x, reduced]);
 
   // Pause animation when outside the viewport
   useEffect(() => {
@@ -198,11 +207,24 @@ export function ToolkitCarousel({
           <ul className="flex flex-wrap items-center gap-x-10 gap-y-6">
             {toolkitItems.map((tool) => (
               <li
-                key={tool.id}
+                key={tool.name}
                 className="flex items-center gap-3 text-foreground-2 transition-colors duration-200 hover:text-foreground"
               >
                 <span className="font-display text-2xl font-semibold tracking-[-0.02em]">
+                  {tool.logo && (
+                    <img
+                      alt=""
+                      className="mr-2 inline size-7 object-contain"
+                      src={tool.logo}
+                      onError={(e) => (e.currentTarget.hidden = true)}
+                    />
+                  )}
                   {tool.name}
+                  {tool.group && (
+                    <small className="block font-mono text-xs font-normal">
+                      {tool.group}
+                    </small>
+                  )}
                 </span>
               </li>
             ))}
@@ -228,7 +250,7 @@ export function ToolkitCarousel({
             style={{ x }}
             className="flex w-max items-center will-change-transform"
           >
-            {[0, 1, 2].map((copyIndex) => (
+            {Array.from({ length: copies }, (_, copyIndex) => (
               <ul
                 key={copyIndex}
                 ref={copyIndex === 0 ? measureRef : undefined}
@@ -237,11 +259,24 @@ export function ToolkitCarousel({
               >
                 {toolkitItems.map((tool) => (
                   <li
-                    key={`${copyIndex}-${tool.id}`}
+                    key={`${copyIndex}-${tool.name}`}
                     className="group flex shrink-0 items-center gap-3.5 text-foreground-2 transition-colors duration-200 hover:text-foreground"
                   >
                     <span className="whitespace-nowrap font-display text-[clamp(1.45rem,2.6vw,2.2rem)] font-semibold tracking-[-0.025em] transition-colors duration-200 group-hover:text-foreground">
+                      {tool.logo && (
+                        <img
+                          alt=""
+                          className="mr-2 inline size-7 object-contain"
+                          src={tool.logo}
+                          onError={(e) => (e.currentTarget.hidden = true)}
+                        />
+                      )}
                       {tool.name}
+                      {tool.group && (
+                        <small className="block font-mono text-xs font-normal">
+                          {tool.group}
+                        </small>
+                      )}
                     </span>
                     <span
                       aria-hidden

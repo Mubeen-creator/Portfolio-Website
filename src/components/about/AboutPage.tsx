@@ -1,7 +1,8 @@
+import { fallbackImage, useWebsite } from "@/lib/public/useWebsite";
 import { ButtonLink, ArrowDiagonal } from "@/components/ui/brand-button";
 import { LineReveal, Reveal, MediaReveal } from "@/components/motion/Reveal";
 import { ToolkitCarousel } from "@/components/shared/ToolkitCarousel";
-import { personalInfo } from "@/data/site";
+import { personalInfo as editorial } from "@/data/site";
 
 import ryze from "@/assets/work-ryze-coffee.jpg";
 import nosea from "@/assets/work-nosea-ai.jpg";
@@ -35,6 +36,8 @@ export function AboutPage() {
 }
 
 function AboutHero() {
+  const { site, home } = useWebsite();
+
   return (
     <header className="accent-wash border-b border-border py-12 md:py-16 lg:py-20">
       <div className="site-container grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
@@ -46,7 +49,7 @@ function AboutHero() {
             className="text-eyebrow flex items-center gap-2.5"
           >
             <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />
-            About {personalInfo.brandMark}
+            About {site.brand || site.fullName}
           </Reveal>
           <h1 className="text-display mt-4 text-[clamp(2.75rem,7vw,6.25rem)] leading-[0.96]">
             <LineReveal
@@ -65,7 +68,7 @@ function AboutHero() {
             as="p"
             className="mt-6 max-w-xl text-[17px] leading-[1.6] text-foreground-2 md:text-[19px]"
           >
-            {personalInfo.shortBio}
+            {site.title}
           </Reveal>
           <Reveal
             trigger="mount"
@@ -73,40 +76,42 @@ function AboutHero() {
             className="mt-7 flex flex-wrap items-center gap-3"
           >
             <ButtonLink to="/work" size="lg">
-              View My Work <ArrowDiagonal />
+              {home.primary || "View work"} <ArrowDiagonal />
             </ButtonLink>
             <ButtonLink to="/contact" variant="outline" size="lg">
-              Let&apos;s Work
+              {home.secondary || "Contact"}
             </ButtonLink>
           </Reveal>
         </div>
 
-        {/* Intentional portrait slot — ready for a real photograph via personalInfo.portraitUrl */}
+        {/* Intentional portrait slot — ready for a real photograph via site.portrait */}
         <div className="lg:col-span-5">
           <MediaReveal
             trigger="mount"
             delay={0.38}
             className="relative mx-auto aspect-[4/5] max-w-[400px] overflow-hidden rounded-lg bg-card shadow-frame lg:ml-auto lg:mr-0"
           >
-            {personalInfo.portraitUrl ? (
+            {site.portrait ? (
               <img
-                src={personalInfo.portraitUrl}
-                alt={personalInfo.portraitAlt}
+                src={site.portrait}
+                alt={site.fullName}
+                onError={fallbackImage}
                 className="h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full flex-col justify-between bg-gradient-to-br from-background-2 via-card to-muted p-6 md:p-8">
                 <div className="flex flex-1 items-center justify-center">
                   <span className="text-display text-[clamp(8rem,18vw,14rem)] text-foreground/80">
-                    M<span className="text-accent-text">.</span>
+                    {(site.brand || site.fullName).slice(0, 1)}
+                    <span className="text-accent-text">.</span>
                   </span>
                 </div>
                 <div className="border-t border-border pt-4">
                   <p className="font-display text-lg font-semibold text-foreground">
-                    {personalInfo.fullName}
+                    {site.fullName}
                   </p>
                   <p className="mt-0.5 text-[14px] text-foreground-2">
-                    {personalInfo.title}
+                    {site.title}
                   </p>
                 </div>
               </div>
@@ -119,6 +124,9 @@ function AboutHero() {
 }
 
 function Intro() {
+  const { site } = useWebsite();
+  if (!site.bio) return null;
+
   return (
     <section className="py-16 md:py-24">
       <div className="site-container grid gap-8 lg:grid-cols-12">
@@ -128,14 +136,17 @@ function Intro() {
             as="p"
             className="font-display text-[clamp(1.5rem,3vw,2.35rem)] font-medium leading-[1.2] tracking-[-0.02em] text-foreground"
           >
-            {personalInfo.introHeadline}
+            {site.bio.split(/\n\s*\n/)[0]}
           </Reveal>
           <Reveal
             as="p"
             delay={0.08}
             className="max-w-2xl text-[17px] leading-[1.65] text-foreground-2 md:text-[18px]"
           >
-            {personalInfo.introBody}
+            {site.bio
+              .split(/\n\s*\n/)
+              .slice(1)
+              .join("\n\n")}
           </Reveal>
         </div>
       </div>
@@ -144,17 +155,20 @@ function Intro() {
 }
 
 function Experience() {
+  const { site } = useWebsite();
+  if (site.years === null) return null;
+
   return (
     <section className="border-y border-border py-16 md:py-24">
       <div className="site-container grid gap-10 lg:grid-cols-12 lg:items-center">
         <Reveal className="lg:col-span-6">
           <p className="text-eyebrow">02 / Focus</p>
           <p className="text-display mt-4 text-[clamp(5.5rem,14vw,11rem)] leading-[0.88]">
-            {personalInfo.yearsExperience}
+            {site.years}
             <span className="text-accent-text">+</span>
           </p>
           <p className="text-display mt-3 text-[clamp(1.5rem,3vw,2.25rem)] text-foreground">
-            {personalInfo.yearsLabel}
+            {editorial.yearsLabel}
           </p>
         </Reveal>
         <Reveal delay={0.1} className="space-y-6 lg:col-span-6">
@@ -164,21 +178,11 @@ function Experience() {
           <div className="border-t border-border pt-6">
             <p className="text-eyebrow">Industry focus</p>
             <p className="text-display mt-2 text-2xl md:text-3xl">
-              {personalInfo.industryFocus}
+              {editorial.industryFocus}
             </p>
             <p className="mt-2 max-w-md text-[16px] leading-relaxed text-foreground-2">
-              {personalInfo.industrySummary}
+              {editorial.industrySummary}
             </p>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              {["Resilia", "Ryze", "Nosea"].map((brand) => (
-                <span
-                  key={brand}
-                  className="rounded-full bg-foreground/7 px-3.5 py-1.5 font-mono text-[13px] font-medium uppercase tracking-[0.06em] text-foreground"
-                >
-                  {brand}
-                </span>
-              ))}
-            </div>
           </div>
         </Reveal>
       </div>
@@ -187,32 +191,46 @@ function Experience() {
 }
 
 function ProfessionalExperience() {
+  const { experience } = useWebsite();
+  if (!experience.length) return null;
+
   return (
     <section className="site-container grid gap-8 py-14 lg:grid-cols-12">
       <h2 className="text-eyebrow lg:col-span-4">
         03 / Professional Experience
       </h2>
-      {["Reverse Tech", "Resilia"].map((name) => (
+      {experience.map((job, i) => (
         <Reveal
-          key={name}
-          className="font-display text-4xl font-semibold lg:col-span-4"
+          key={i}
+          className="font-display break-words text-4xl font-semibold lg:col-span-4"
         >
-          {name}
+          {job.company}
+          <p className="mt-2 text-lg">{job.role}</p>
+          <p className="text-sm text-foreground-2">
+            {[job.start, job.current ? "Present" : job.end]
+              .filter(Boolean)
+              .join(" \u2013 ")}
+          </p>
+          <p className="mt-2 text-base font-normal">{job.description}</p>
         </Reveal>
       ))}
     </section>
   );
 }
-const vocab = [
-  { word: "DTC Ads", img: serum },
-  { word: "AI UGC", img: ryze },
-  { word: "AI Commercials", img: nosea },
-  { word: "AI Storytelling", img: drink },
-  { word: "AI Animation", img: motionImg },
-  { word: "AI VSLs", img: headphones },
-];
-
+const art: Record<string, string> = {
+  "dtc-ads": serum,
+  "ai-ugc": ryze,
+  "ai-commercials": nosea,
+  "ai-storytelling": drink,
+  "ai-animation": motionImg,
+  "ai-vsls": headphones,
+};
 function Vocabulary() {
+  const vocab = useWebsite().categories.map((c) => ({
+    word: c.label,
+    img: art[c.key] || "/portfolio-frame.svg",
+  }));
+  if (!vocab.length) return null;
   return (
     <section className="border-t border-border py-16 md:py-24">
       <div className="site-container">
@@ -339,21 +357,18 @@ function Statement() {
 }
 
 function Workflow() {
-  const steps = [
-    ["Understand the Brief", "Identify the audience, offer and goal."],
-    ["Develop the Creative Concept", "Map the hook, script and shot list."],
-    ["Generate AI Assets", "Create the characters, scenes and voiceover."],
-    ["Edit & Refine", "Tighten the pacing, captions and sound mix."],
-    [
-      "Deliver Creative Variations",
-      "Export alternate hooks and platform formats.",
-    ],
-  ];
+  const { site } = useWebsite();
+
+  const steps = site.workflow.map((value) => {
+    const [title, ...rest] = value.split(/\r?\n/);
+    return [title, rest.join(" ")];
+  });
+  if (!steps.length) return null;
   return (
     <section className="site-container py-16">
       <h2 className="text-eyebrow mb-8">07 / Creative Workflow</h2>
       {steps.map(([title, body], i) => (
-        <Reveal key={title} delay={i * 0.04}>
+        <Reveal key={i} delay={i * 0.04}>
           <details className="group border-t border-border py-5">
             <summary className="flex cursor-pointer list-none items-center gap-4 font-display text-xl font-semibold md:text-3xl">
               <span className="font-mono text-sm text-accent-text">
@@ -403,6 +418,8 @@ function Personality() {
 }
 
 function Ending() {
+  const { site, home } = useWebsite();
+
   return (
     <section className="accent-wash border-t border-border py-16 md:py-24">
       <div className="site-container flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
@@ -410,13 +427,14 @@ function Ending() {
           <h2 className="text-display text-[clamp(2.5rem,6.5vw,5.5rem)]">
             Now, see <span className="text-accent-text">the work.</span>
           </h2>
+          {home.available && <p>{site.availability || home.label}</p>}
         </Reveal>
         <Reveal delay={0.1} className="flex flex-wrap items-center gap-3">
           <ButtonLink to="/work" size="lg">
-            View My Work <ArrowDiagonal />
+            {home.primary || "View work"} <ArrowDiagonal />
           </ButtonLink>
           <ButtonLink to="/contact" variant="outline" size="lg">
-            Let&apos;s Work
+            {home.secondary || "Contact"}
           </ButtonLink>
         </Reveal>
       </div>

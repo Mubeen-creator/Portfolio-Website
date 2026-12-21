@@ -17,6 +17,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      website_page: {
+        Args: { page: string; project_slug: string | null };
+        Returns: unknown;
+      };
       studio_content_read: {
         Args: { options: { section: string } };
         Returns: unknown;

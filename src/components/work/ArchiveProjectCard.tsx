@@ -1,6 +1,6 @@
 import { useMotionPreference } from "@/lib/motion";
 import { hasVideo, validVideoUrl } from "@/types/project";
-import { siteConfig } from "@/data/site";
+import { useWebsite, fallbackImage } from "@/lib/public/useWebsite";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -35,8 +35,7 @@ export function ArchiveProjectCard({
   const hoverTimerRef = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const canHoverPreview =
-    hasVideo(project) && validVideoUrl(project.previewVideoUrl);
+  const canHoverPreview = validVideoUrl(project.previewVideoUrl);
   const isVideo = hasVideo(project);
 
   useEffect(() => {
@@ -74,13 +73,8 @@ export function ArchiveProjectCard({
 
   const resolvedMediaClass = "aspect-[4/5] w-full shrink-0";
   const category =
-    siteConfig.categories
-      .find((c) => c.key === activeFilter)
-      ?.matches.find(
-        (category) =>
-          category === project.category ||
-          project.categories?.includes(category),
-      ) ?? project.category;
+    useWebsite().categories.find((c) => c.key === activeFilter)?.label ??
+    project.category;
   const searchParams =
     activeFilter && activeFilter !== "ALL" ? { category: activeFilter } : {};
   // Short row-local stagger so cards never suffer long global delays
@@ -119,10 +113,12 @@ export function ArchiveProjectCard({
           search={searchParams}
           preload="intent"
           data-cursor="view"
+          aria-description={project.description || undefined}
           aria-label={`View ${project.brand ?? project.client}: ${project.title}`}
           className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <img
+            onError={fallbackImage}
             style={{ objectPosition: project.thumbnailPosition }}
             src={project.thumbnail}
             alt={`${project.brand ?? project.client} — ${project.title}`}
@@ -136,6 +132,7 @@ export function ArchiveProjectCard({
             <video
               ref={videoRef}
               data-hover-preview="true"
+              onError={() => setHoveringVideo(false)}
               style={{ objectPosition: project.thumbnailPosition }}
               src={project.previewVideoUrl}
               poster={project.thumbnail}
@@ -152,9 +149,11 @@ export function ArchiveProjectCard({
         </Link>
 
         {/* Bottom-left duration badge */}
-        <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/65 px-2.5 py-1 font-mono text-[12px] font-medium tabular-nums text-white backdrop-blur-sm">
-          {project.duration}
-        </span>
+        {project.duration && (
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/65 px-2.5 py-1 font-mono text-[12px] font-medium tabular-nums text-white backdrop-blur-sm">
+            {project.duration}
+          </span>
+        )}
 
         {/* Borderless play / quick preview button */}
         {onQuickPreview && isVideo ? (

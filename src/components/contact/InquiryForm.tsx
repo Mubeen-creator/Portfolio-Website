@@ -1,9 +1,9 @@
+import { useWebsite } from "@/lib/public/useWebsite";
 import { useState, type FormEvent, type ReactNode } from "react";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { Button, ArrowDiagonal } from "@/components/ui/brand-button";
 import {
-  email,
   inquiryEndpoint,
   inquiryMailto,
   submitInquiry,
@@ -100,6 +100,7 @@ function Choice({
 }
 
 export function InquiryForm() {
+  const { email } = useWebsite().site;
   const [data, setData] = useState(empty);
   const [touched, setTouched] = useState<
     Partial<Record<keyof Inquiry, boolean>>
@@ -286,7 +287,7 @@ export function InquiryForm() {
         {email && (
           <a
             className="inline-flex items-center gap-2 hover:text-accent-text"
-            href={inquiryMailto(data)}
+            href={inquiryMailto(data, email)}
           >
             Open in email app <ArrowDiagonal />
           </a>

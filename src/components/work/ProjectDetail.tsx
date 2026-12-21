@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Project, WorkFilterKey } from "@/types/project";
-import { isValidWorkFilter } from "@/data/work-projects";
+import { useWebsite, fallbackImage } from "@/lib/public/useWebsite";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { ArchiveProjectCard } from "@/components/work/ArchiveProjectCard";
 import { VideoModal } from "@/components/video/VideoModal";
@@ -25,11 +25,9 @@ export function ProjectDetail({
   returnCategory,
 }: ProjectDetailProps) {
   const [previewProject, setPreviewProject] = useState<Project | null>(null);
-  const validReturn: WorkFilterKey | undefined = isValidWorkFilter(
-    returnCategory,
-  )
-    ? returnCategory
-    : undefined;
+  const validReturn: WorkFilterKey | undefined = useWebsite().categories.find(
+    (c) => c.key === returnCategory,
+  )?.key;
   const backSearch =
     validReturn && validReturn !== "ALL" ? { category: validReturn } : {};
 
@@ -54,7 +52,7 @@ export function ProjectDetail({
             Back to Work
           </Link>
           <span className="font-mono text-[13px] text-foreground-2">
-            {project.year} · {project.duration}
+            {[project.year, project.duration].filter(Boolean).join(" / ")}
           </span>
         </div>
 
@@ -62,10 +60,9 @@ export function ProjectDetail({
         <header className="grid gap-6 border-t border-border pt-7 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <p className="text-eyebrow text-accent-text">
-              {project.brand ?? project.client}
-              {project.category ? ` · ${project.category}` : ""}
+              {[project.brand, project.category].filter(Boolean).join(" / ")}
             </p>
-            <h1 className="text-display mt-3 text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.98]">
+            <h1 className="text-display break-words mt-3 text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.98]">
               {project.title}
             </h1>
           </div>
@@ -97,14 +94,34 @@ export function ProjectDetail({
           />
           <MetaItem
             label="Category"
-            value={project.subcategory ?? project.category}
+            value={project.categories?.join(", ") || ""}
           />
           <MetaItem
             label="Format / Duration"
-            value={`${project.aspect.replace("/", ":")} · ${project.duration}`}
+            value={[project.ratio, project.duration]
+              .filter(Boolean)
+              .join(" / ")}
           />
-          <MetaItem label="Year" value={String(project.year)} />
+          <MetaItem
+            label="Year"
+            value={project.year ? String(project.year) : ""}
+          />
+          <MetaItem label="Platform" value={project.platform ?? ""} />
+          <MetaItem label="Creative format" value={project.format ?? ""} />
         </dl>
+        {project.external && !project.videoUrl && !project.youtubeId && (
+          <a
+            href={project.external}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-6 inline-block text-accent-text"
+          >
+            Open video
+          </a>
+        )}
+        {project.overview && (
+          <p className="mt-8 whitespace-pre-line text-lg">{project.overview}</p>
+        )}
 
         {/* Optional Narrative Sections — only rendered when populated */}
         {(project.description ||
@@ -194,6 +211,7 @@ export function ProjectDetail({
                     />
                   ) : (
                     <img
+                      onError={fallbackImage}
                       src={media.url}
                       alt={media.alt}
                       loading="lazy"
@@ -310,7 +328,7 @@ export function ProjectDetail({
         <div className="site-container flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
           <div>
             <p className="text-eyebrow">Like what you see?</p>
-            <h2 className="text-display mt-3 text-[clamp(2.25rem,5.5vw,4.5rem)]">
+            <h2 className="text-display break-words mt-3 text-[clamp(2.25rem,5.5vw,4.5rem)]">
               Let&apos;s make{" "}
               <span className="text-accent-text">something great.</span>
             </h2>
@@ -330,6 +348,7 @@ export function ProjectDetail({
 }
 
 function MetaItem({ label, value }: { label: string; value: string }) {
+  if (!value) return null;
   return (
     <div>
       <dt className="text-eyebrow">{label}</dt>

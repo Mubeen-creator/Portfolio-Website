@@ -590,7 +590,7 @@ function Form({
     <>
       <Heading
         title={id ? "Edit Project" : "Add Project"}
-        sub="Saved changes persist in Supabase. The public site still uses static content."
+        sub="Only published projects appear on the public site."
       />
       <fieldset disabled={write.busy} className="split min-w-0">
         <div className="stack">

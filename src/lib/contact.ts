@@ -1,15 +1,4 @@
-import { personalInfo } from "@/data/site";
-const address = personalInfo.email.trim();
-export const email =
-  /^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(address) &&
-  address.toLowerCase() !== "hello@mubeen.studio"
-    ? address
-    : "";
-export const linkedIn = personalInfo.socialLinks.find((link) =>
-  /^https:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/i.test(link.href),
-)?.href;
-
-export const inquiryEndpoint = personalInfo.inquiryEndpoint.trim();
+export const inquiryEndpoint: string = "";
 export interface Inquiry {
   name: string;
   email: string;
@@ -41,7 +30,7 @@ export function validateInquiry(data: Inquiry) {
   return errors;
 }
 
-export function inquiryMailto(data: Inquiry) {
+export function inquiryMailto(data: Inquiry, email: string) {
   if (!email) return undefined;
   const body = [
     data.details,

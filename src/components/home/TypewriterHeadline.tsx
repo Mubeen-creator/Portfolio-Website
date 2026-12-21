@@ -3,37 +3,15 @@ import { Pause, Play } from "lucide-react";
 import { LineReveal } from "@/components/motion/Reveal";
 import { useMotionPreference } from "@/lib/motion";
 
-// Explicit breaks keep partially typed words on their final line.
-const defaults = [
-  ["ADS THAT", "SELL."],
-  ["AI UGC", "ADS."],
-  ["AI MINI-", "MOVIES."],
-  ["CINEMATIC", "AI ADS."],
-  ["PIXAR-STYLE", "ADS."],
-  ["AI SONG", "ADS."],
-  ["SCROLL-", "STOPPING ADS."],
-  ["AI", "DRAMAS."],
-  ["FACELESS", "ADS."],
-  ["AI PODCAST", "ADS."],
-  ["CLAYMATION", "ADS."],
-  ["AI", "VSLs."],
-  ["AI-POWERED", "STORIES."],
-  ["3D ANIMATED", "ADS."],
-  ["DIRECT", "RESPONSE ADS."],
-  ["CINEMATIC", "MINI-DRAMAS."],
-  ["MUSICAL", "COMMERCIALS."],
-  ["HIGH-IMPACT", "UGC."],
-] as const;
-
 export function TypewriterHeadline({
-  phrases = defaults,
-  headline = "I CREATE",
+  phrases,
+  headline,
   preview = false,
 }: {
-  phrases?: readonly (readonly [string, string])[];
-  headline?: string;
+  phrases: readonly (readonly [string, string])[];
+  headline: string;
   preview?: boolean;
-} = {}) {
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useMotionPreference();
   const [paused, setPaused] = useState(false);
@@ -43,7 +21,7 @@ export function TypewriterHeadline({
     count: 0,
     deleting: false,
   });
-  const [first, second] = phrases[reduced ? 0 : index]!;
+  const [first, second] = phrases[reduced ? 0 : index % phrases.length]!;
   const length = first.length + second.length;
   const running = visible && !paused && !reduced;
   useEffect(() => {
@@ -87,6 +65,32 @@ export function TypewriterHeadline({
     }, delay);
     return () => window.clearTimeout(timer);
   }, [running, index, count, deleting, length, phrases.length]);
+  useEffect(() => {
+    const node = ref.current;
+    const title = node?.querySelector("h1");
+    if (!node || !title) return;
+    const fixed = title.querySelector<HTMLElement>("[data-static]");
+    const probe = title.querySelector<HTMLElement>("[data-measure]");
+    if (!fixed || !probe) return;
+    const measure = () => {
+      const width = node.clientWidth;
+      if (!width) return;
+      node.style.setProperty(
+        "--headline-scale",
+        String(
+          Math.min(1, Math.max(1, width - 48) / Math.max(1, fixed.offsetWidth)),
+        ),
+      );
+      node.style.setProperty(
+        "--line-scale",
+        String(Math.min(1, (width * 0.965) / Math.max(1, probe.offsetWidth))),
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    for (const element of [node, fixed, probe]) observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [first, second, headline]);
   const shown = reduced ? length : count;
   const caret = running
     ? "typing-caret " + (shown === length || !shown ? "waiting" : "")
@@ -100,7 +104,11 @@ export function TypewriterHeadline({
                 fontSize:
                   "min(12.4cqw," +
                   88 /
-                    Math.max(1, headline.length, first.length, second.length) +
+                    Math.max(
+                      1,
+                      headline.length,
+                      ...phrases.flat().map((v) => v.length),
+                    ) +
                   "cqw)",
               }
             : undefined
@@ -108,13 +116,32 @@ export function TypewriterHeadline({
         className="text-display text-[min(12.4cqw,6.25rem)]"
       >
         <span className="sr-only">
-          {preview
-            ? [headline, first, second].join(" ")
-            : "I create ads that sell."}
+          {[headline, ...(phrases[0] ?? [])].join(" ")}
         </span>
         <span aria-hidden="true" className="block">
-          <LineReveal delay={0.1} lines={[headline]} />
-          <span className="block h-[2em] whitespace-nowrap text-accent-text leading-none normal-case">
+          <span className="invisible pointer-events-none absolute inset-0 overflow-hidden">
+            <span
+              data-measure
+              className="block w-max whitespace-nowrap normal-case"
+            >
+              {first}
+              <br />
+              {second}
+            </span>
+          </span>
+          <span
+            data-static
+            className="block w-max h-[1em] whitespace-nowrap origin-left"
+            style={{
+              transform: "scaleX(var(--headline-scale,1))",
+            }}
+          >
+            <LineReveal delay={0.1} lines={[headline]} />
+          </span>
+          <span
+            style={{ transform: "scaleX(var(--line-scale,1))" }}
+            className="origin-left block h-[2em] whitespace-nowrap text-accent-text leading-none normal-case"
+          >
             <span
               className={
                 "block h-[1em] " + (shown <= first.length ? caret : "")

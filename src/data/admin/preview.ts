@@ -159,7 +159,7 @@ export function createPreview() {
     role: p.role ?? "",
     approach: p.approach ?? "",
     tools: p.tools?.join(", ") ?? "",
-    year: p.year,
+    year: p.year ?? 0,
     format: p.subcategory ?? "",
     featured: !!p.featured,
     order: p.displayOrder ?? i + 1,
