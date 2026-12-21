@@ -5,8 +5,8 @@ import {
   type SetStateAction,
 } from "react";
 import { workProjects } from "@/data/work-projects";
-import { services, toolkitItems } from "@/data/services";
-import { personalInfo as user, siteConfig } from "@/data/site";
+import { services } from "@/data/services";
+import { siteConfig } from "@/data/site";
 import type { Inquiry } from "@/lib/contact";
 
 export const uid = () => crypto.randomUUID() as string;
@@ -200,75 +200,7 @@ export function createPreview() {
       reply: "",
     }),
   );
-  const fields: Record<string, string> = {
-    "Website name": user.fullName,
-    "Brand name": siteConfig.brandName,
-    "Professional title": user.title,
-    "Availability status": user.availabilityLabel,
-    "Main headline": "I CREATE",
-    "Supporting paragraph":
-      "I turn creative briefs into performance-driven DTC ads through realistic AI UGC, cinematic storytelling and direct response editing.",
-    "Primary CTA": "View My Work",
-    "Secondary CTA": "Let's Work",
-    "Specialization marquee": categories
-      .map((c) => c.name)
-      .concat("Direct Response Advertising")
-      .join(" · "),
-    "Closing CTA": "Have a brief? Let's talk.",
-    "Hero media": projects[0]?.thumbnail ?? "",
-    "Full name": user.fullName,
-    "Personal biography": user.introHeadline + "\n\n" + user.introBody,
-    "Years of experience": String(user.yearsExperience),
-    Companies: "Reverse Tech, Resilia",
-    "Creative workflow":
-      "Understand the Brief\nDevelop the Creative Concept\nGenerate AI Assets\nEdit & Refine\nDeliver Creative Variations",
-    "Professional email": user.email,
-    "Accent color": "#c5ff3d",
-    "Theme preference": "Dark",
-    "Website title": "Mubeen — " + user.title,
-    "Meta description": user.shortBio,
-    "Admin display name": user.fullName,
-  };
-  return {
-    demoProjects: projects,
-    demoCategories: categories,
-    assets,
-    messages,
-    fields,
-    availability: true,
-    phrases: [
-      "ADS THAT SELL.",
-      "AI UGC ADS.",
-      "AI MINI-MOVIES.",
-      "CINEMATIC AI ADS.",
-      "PIXAR-STYLE ADS.",
-      "AI SONG ADS.",
-      "SCROLL-STOPPING ADS.",
-      "AI DRAMAS.",
-      "FACELESS ADS.",
-      "AI PODCAST ADS.",
-      "CLAYMATION ADS.",
-      "AI VSLs.",
-      "AI-POWERED STORIES.",
-      "3D ANIMATED ADS.",
-      "DIRECT RESPONSE ADS.",
-      "CINEMATIC MINI-DRAMAS.",
-      "MUSICAL COMMERCIALS.",
-      "HIGH-IMPACT UGC.",
-    ],
-    tools: toolkitItems.map((t) => t.name),
-    experience: ["Reverse Tech", "Resilia"],
-    services: services.map((s) => ({
-      id: s.id,
-      title: s.title,
-      description: s.description,
-      capabilities: s.points.join("\n"),
-      image: s.media,
-      categories: [s.relatedFilter as string],
-      order: s.displayOrder,
-      visible: true,
-    })),
-  };
+  return { demoProjects: projects, assets, messages };
 }
 export type Studio = ReturnType<typeof createPreview>;
 export const Preview = createContext<{

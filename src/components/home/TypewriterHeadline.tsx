@@ -4,7 +4,7 @@ import { LineReveal } from "@/components/motion/Reveal";
 import { useMotionPreference } from "@/lib/motion";
 
 // Explicit breaks keep partially typed words on their final line.
-const phrases = [
+const defaults = [
   ["ADS THAT", "SELL."],
   ["AI UGC", "ADS."],
   ["AI MINI-", "MOVIES."],
@@ -25,7 +25,15 @@ const phrases = [
   ["HIGH-IMPACT", "UGC."],
 ] as const;
 
-export function TypewriterHeadline() {
+export function TypewriterHeadline({
+  phrases = defaults,
+  headline = "I CREATE",
+  preview = false,
+}: {
+  phrases?: readonly (readonly [string, string])[];
+  headline?: string;
+  preview?: boolean;
+} = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useMotionPreference();
   const [paused, setPaused] = useState(false);
@@ -56,7 +64,7 @@ export function TypewriterHeadline() {
   }, []);
   useEffect(() => {
     if (!running) return;
-    const full = count === length;
+    const full = count >= length;
     const delay = deleting
       ? 32
       : full
@@ -67,7 +75,7 @@ export function TypewriterHeadline() {
             : 300
           : 65;
     const timer = window.setTimeout(() => {
-      if (deleting && count === 1)
+      if ((deleting && count <= 1) || (full && length <= 1))
         setFrame({
           index: (index + 1) % phrases.length,
           count: 0,
@@ -78,17 +86,34 @@ export function TypewriterHeadline() {
       else setFrame({ index, count: count + (deleting ? -1 : 1), deleting });
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [running, index, count, deleting, length]);
+  }, [running, index, count, deleting, length, phrases.length]);
   const shown = reduced ? length : count;
   const caret = running
     ? "typing-caret " + (shown === length || !shown ? "waiting" : "")
     : "";
   return (
     <div ref={ref} className="relative [container-type:inline-size]">
-      <h1 className="text-display text-[min(12.4cqw,6.25rem)]">
-        <span className="sr-only">I create ads that sell.</span>
+      <h1
+        style={
+          preview
+            ? {
+                fontSize:
+                  "min(12.4cqw," +
+                  88 /
+                    Math.max(1, headline.length, first.length, second.length) +
+                  "cqw)",
+              }
+            : undefined
+        }
+        className="text-display text-[min(12.4cqw,6.25rem)]"
+      >
+        <span className="sr-only">
+          {preview
+            ? [headline, first, second].join(" ")
+            : "I create ads that sell."}
+        </span>
         <span aria-hidden="true" className="block">
-          <LineReveal delay={0.1} lines={["I CREATE"]} />
+          <LineReveal delay={0.1} lines={[headline]} />
           <span className="block h-[2em] whitespace-nowrap text-accent-text leading-none normal-case">
             <span
               className={

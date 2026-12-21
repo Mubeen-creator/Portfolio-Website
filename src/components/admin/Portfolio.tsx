@@ -13,7 +13,11 @@ export function Feedback({ error }: { error: string }) {
     </p>
   ) : null;
 }
-export function Loading({ query }: { query: ReturnType<typeof usePortfolio> }) {
+export function Loading({
+  query,
+}: {
+  query: { error: Error | null; refetch: () => Promise<unknown> };
+}) {
   return query.error ? (
     <div>
       <Feedback error={query.error.message} />

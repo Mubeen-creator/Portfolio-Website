@@ -17,6 +17,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      studio_content_read: {
+        Args: { options: { section: string } };
+        Returns: unknown;
+      };
+      studio_content_write: {
+        Args: { input: Record<string, unknown> };
+        Returns: boolean;
+      };
       studio_portfolio_read: {
         Args: { options: Record<string, unknown> };
         Returns: unknown;

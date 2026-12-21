@@ -215,8 +215,8 @@ export function Categories() {
           <Modal title="Category in use" close={() => ask(undefined)}>
             <p>
               {target.name} is assigned to {target.projects} projects and{" "}
-              {target.services} services. Reassign these before deletion.
-              Service assignments must be changed separately.
+              {target.services} services. Reassign these before deletion. Edit
+              service assignments in Services.
             </p>
             <button
               className="act"

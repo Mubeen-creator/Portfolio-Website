@@ -396,8 +396,8 @@ export function AdminLayout() {
             </div>
             <Outlet />
             <small>
-              Projects and categories are saved. Other dashboard sections use
-              temporary sample data.
+              Content saves to Supabase. Media storage, inquiries and analytics
+              are previews.
             </small>
           </main>
         </div>
@@ -414,8 +414,8 @@ export function AdminLayout() {
             <div className="stack">
               {popup === "Admin Profile" && (
                 <>
-                  <strong>{data.fields["Admin display name"]}</strong>
-                  <p>Administrator</p>
+                  <strong>Administrator</strong>
+                  <p>Private studio</p>
                   <Link to="/admin/settings" onClick={close} className="act">
                     Open settings
                   </Link>
