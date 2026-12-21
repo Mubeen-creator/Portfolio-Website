@@ -19,6 +19,7 @@ export interface ProjectAdditionalMedia {
   url: string;
   alt: string;
   caption?: string;
+  poster?: string;
   aspect: MediaAspect;
   type: "image" | "video";
 }
@@ -90,7 +91,7 @@ export function validVideoUrl(url?: string) {
     const parsed = new URL(url, "https://local.invalid");
     return (
       ["https:", "http:"].includes(parsed.protocol) &&
-      /\.(mp4|webm)$/i.test(parsed.pathname)
+      /\.(mp4|webm|mov)$/i.test(parsed.pathname)
     );
   } catch {
     return false;

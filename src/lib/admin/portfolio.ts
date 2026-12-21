@@ -253,7 +253,9 @@ export const writePortfolio = createServerFn({ method: "POST" })
         "delete_category",
       ].includes(input.op)
         ? "studio_category_write"
-        : "studio_project_write";
+        : input.op === "save"
+          ? "studio_project_gallery_save"
+          : "studio_project_write";
       const { data: result, error } = await client.rpc(rpc, { input });
       if (error) throw error;
       if (!result)

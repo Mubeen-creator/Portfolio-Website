@@ -25,6 +25,8 @@ import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminServicesRouteImport } from './routes/admin.services'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as ApiMediaRouteImport } from './routes/api.media'
+import { Route as FilesNameRouteImport } from './routes/files.$name'
 import { Route as WorkIndexRouteImport } from './routes/work.index'
 import { Route as WorkSlugRouteImport } from './routes/work.$slug'
 import { Route as AdminProjectsIndexRouteImport } from './routes/admin.projects.index'
@@ -111,6 +113,16 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiMediaRoute = ApiMediaRouteImport.update({
+  id: '/api/media',
+  path: '/api/media',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FilesNameRoute = FilesNameRouteImport.update({
+  id: '/files/$name',
+  path: '/files/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorkIndexRoute = WorkIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -154,6 +166,8 @@ export interface FileRoutesByFullPath {
   '/admin/media': typeof AdminMediaRoute
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/media': typeof ApiMediaRoute
+  '/files/$name': typeof FilesNameRoute
   '/work/$slug': typeof WorkSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/work/': typeof WorkIndexRoute
@@ -175,6 +189,8 @@ export interface FileRoutesByTo {
   '/admin/media': typeof AdminMediaRoute
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/media': typeof ApiMediaRoute
+  '/files/$name': typeof FilesNameRoute
   '/work/$slug': typeof WorkSlugRoute
   '/admin': typeof AdminIndexRoute
   '/work': typeof WorkIndexRoute
@@ -199,6 +215,8 @@ export interface FileRoutesById {
   '/admin/media': typeof AdminMediaRoute
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/media': typeof ApiMediaRoute
+  '/files/$name': typeof FilesNameRoute
   '/work/$slug': typeof WorkSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/work/': typeof WorkIndexRoute
@@ -224,6 +242,8 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/services'
     | '/admin/settings'
+    | '/api/media'
+    | '/files/$name'
     | '/work/$slug'
     | '/admin/'
     | '/work/'
@@ -245,6 +265,8 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/services'
     | '/admin/settings'
+    | '/api/media'
+    | '/files/$name'
     | '/work/$slug'
     | '/admin'
     | '/work'
@@ -268,6 +290,8 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/services'
     | '/admin/settings'
+    | '/api/media'
+    | '/files/$name'
     | '/work/$slug'
     | '/admin/'
     | '/work/'
@@ -283,6 +307,8 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   ServicesRoute: typeof ServicesRoute
   WorkRoute: typeof WorkRouteWithChildren
+  ApiMediaRoute: typeof ApiMediaRoute
+  FilesNameRoute: typeof FilesNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -399,6 +425,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/media': {
+      id: '/api/media'
+      path: '/api/media'
+      fullPath: '/api/media'
+      preLoaderRoute: typeof ApiMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/files/$name': {
+      id: '/files/$name'
+      path: '/files/$name'
+      fullPath: '/files/$name'
+      preLoaderRoute: typeof FilesNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/work/': {
       id: '/work/'
       path: '/'
@@ -490,6 +530,8 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   ServicesRoute: ServicesRoute,
   WorkRoute: WorkRouteWithChildren,
+  ApiMediaRoute: ApiMediaRoute,
+  FilesNameRoute: FilesNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

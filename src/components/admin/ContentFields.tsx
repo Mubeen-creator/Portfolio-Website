@@ -1,10 +1,7 @@
-import { useState } from "react";
 import { move } from "@/data/admin/preview";
-import { usePortfolio } from "@/lib/admin/usePortfolio";
 import { statuses, type Section } from "@/lib/admin/content";
 import type { useDraft } from "@/lib/admin/useContent";
-import { Feedback, Loading, Pages } from "./Portfolio";
-import { Drop } from "./Media";
+import { Feedback } from "./Portfolio";
 import { Field, Order } from "./UI";
 
 export function Controls<K extends Section>({
@@ -125,88 +122,4 @@ export function Entries({
     </div>
   );
 }
-export function MediaField({
-  label,
-  value,
-  on,
-  kind = "Image",
-  fallback = "",
-  preview,
-}: {
-  label: string;
-  value: string | null;
-  on: (id: string | null) => void;
-  kind?: "Image" | "Video" | "Both";
-  fallback?: string;
-  preview?: (url: string, video: boolean) => void;
-}) {
-  const [url, set] = useState(""),
-    [page, go] = useState(1),
-    [search, find] = useState("");
-  const q = usePortfolio({ mode: "media", page, search });
-  const files =
-    q.data?.media.filter(
-      (a) =>
-        kind === "Both" ||
-        (kind === "Video") === ["video", "preview"].includes(a.file_type),
-    ) ?? [];
-  return (
-    <div className="stack divider">
-      <label className="field">
-        {label} · saved reference
-        <select
-          value={value ?? ""}
-          onChange={(e) => on(e.target.value || null)}
-        >
-          <option value="">None</option>
-          {value && !files.some((a) => a.id === value) && (
-            <option value={value}>Current · {value}</option>
-          )}
-          {files.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.file_name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!q.data || q.error ? <Loading query={q} /> : null}
-      {(search || page > 1 || (q.data?.total ?? 0) > 30) && (
-        <>
-          <Field
-            label={"Find " + label}
-            value={search}
-            on={(v) => {
-              find(v);
-              go(1);
-            }}
-          />
-          <Pages page={page} total={q.data?.total ?? 0} size={30} on={go} />
-        </>
-      )}
-      <Drop
-        label={label + " · local preview"}
-        {...(kind === "Both" ? {} : { kind })}
-        value={url}
-        on={(a) => {
-          set(a?.url ?? "");
-          preview?.(
-            a?.url ?? "",
-            a?.kind === "Video" || a?.kind === "Preview clip",
-          );
-        }}
-      />
-      {url && (
-        <small role="status">
-          Temporary preview only. This file will not be uploaded or saved.
-        </small>
-      )}
-      {fallback && !value && !url && (
-        <img
-          className="max-h-36 rounded-lg object-contain"
-          alt="Static website fallback"
-          src={fallback}
-        />
-      )}
-    </div>
-  );
-}
+export { MediaField } from "./Media";

@@ -1,10 +1,4 @@
-import {
-  Confirmation,
-  Feedback,
-  Loading,
-  Pages,
-  References,
-} from "./Portfolio";
+import { Confirmation, Feedback, Loading, Pages } from "./Portfolio";
 import {
   usePortfolio,
   useWrite,
@@ -20,16 +14,19 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Ellipsis, Plus, Star, ImageIcon } from "lucide-react";
 import {
   time,
+  move,
   ratio,
   statuses,
   slugify,
   type Status,
 } from "@/data/admin/preview";
-import { Drop } from "./Media";
+import { fileURL } from "@/lib/media/model";
+import { Order } from "./UI";
+import { MediaField } from "./Media";
 import { Badge, Check, Field, Heading, Modal, Panel, Views } from "./UI";
 
 function source(p: Project, id: string) {
-  return p.assets.find((a) => a.id === id)?.url ?? "";
+  return p.assets.find((a) => a.id === id)?.url || (id ? fileURL(id) : "");
 }
 function Card({ p }: { p: Project }) {
   return (
@@ -76,6 +73,9 @@ function PreviewProject({ p, close }: { p: Project; close: () => void }) {
         {p.video || source(p, p.videoId) ? (
           <video
             controls
+            playsInline
+            preload="metadata"
+            poster={source(p, p.thumbnailId) || undefined}
             className="max-h-[50vh]"
             src={p.video || source(p, p.videoId)}
           />
@@ -645,68 +645,79 @@ function Form({
             {field("overview", "Detailed project overview", "area")}
           </Panel>
           <Panel title="Project media">
-            <p>
-              Local files and captured images are temporary previews only. Only
-              existing media references, metadata and HTTPS links are saved.
-            </p>
-            <References p={p} patch={patch} />
-            {field("seconds", "Duration in seconds")}
-            {field("aspect", "Aspect ratio")}
-            {field("position", "Thumbnail position")}
-
-            <Drop
+            <MediaField
               label="Main video"
               kind="Video"
-              value={p.video}
-              capture={(a) => patch({ thumbnail: a.url })}
-              on={(a) =>
+              value={p.videoId}
+              on={(id, a) =>
                 patch({
-                  video: a?.url ?? "",
-                  ...(a?.duration ? { seconds: String(a.duration) } : {}),
-                  duration: a?.duration ? time(a.duration) : "",
+                  videoId: id ?? "",
+                  ...(a?.thumbnail_id && !p.thumbnailId
+                    ? { thumbnailId: a.thumbnail_id }
+                    : {}),
+                  ...(a?.duration_seconds
+                    ? {
+                        seconds: String(a.duration_seconds),
+                        duration: time(a.duration_seconds),
+                      }
+                    : {}),
                   ...(a?.width && a.height
                     ? { aspect: ratio(a.width, a.height) }
                     : {}),
                 })
               }
             />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Drop
-                label="Thumbnail"
-                kind="Thumbnail"
-                value={p.thumbnail}
-                on={(a) => patch({ thumbnail: a?.url ?? "" })}
-              />
-              <Drop
-                label="Hover preview"
-                kind="Preview clip"
-                value={p.clip}
-                on={(a) => patch({ clip: a?.url ?? "" })}
-              />
-            </div>
-            <Drop
-              multiple
-              label="Supporting media"
-              on={(a) => {
-                if (a)
-                  edit((old) => ({ ...old, support: [...old.support, a.url] }));
+            <MediaField
+              label="Thumbnail"
+              purpose="thumbnail"
+              value={p.thumbnailId}
+              on={(id) => patch({ thumbnailId: id ?? "" })}
+            />
+            <MediaField
+              label="Hover preview"
+              purpose="preview"
+              kind="Video"
+              value={p.clipId}
+              on={(id) => patch({ clipId: id ?? "" })}
+            />
+            {p.mediaIds.map((id, i) => (
+              <div key={id} className="spread">
+                <MediaField
+                  label={"Gallery " + (i + 1)}
+                  value={id}
+                  kind="Both"
+                  on={(next) => {
+                    if (!next || !p.mediaIds.includes(next))
+                      patch({
+                        mediaIds: next
+                          ? p.mediaIds.map((v) => (v === id ? next : v))
+                          : p.mediaIds.filter((v) => v !== id),
+                      });
+                  }}
+                />
+                <Order
+                  index={i}
+                  total={p.mediaIds.length}
+                  move={(d) => patch({ mediaIds: move(p.mediaIds, i, d) })}
+                  remove={() =>
+                    patch({ mediaIds: p.mediaIds.filter((v) => v !== id) })
+                  }
+                />
+              </div>
+            ))}
+            <MediaField
+              label="Add gallery media"
+              kind="Both"
+              value={null}
+              on={(id) => {
+                if (id && !p.mediaIds.includes(id))
+                  patch({ mediaIds: [...p.mediaIds, id] });
               }}
             />
-            {p.support.map((url, i) => (
-              <Drop
-                key={url}
-                label={"Supporting file " + (i + 1)}
-                library={false}
-                value={url}
-                on={(a) =>
-                  patch({
-                    support: a
-                      ? p.support.map((v) => (v === url ? a.url : v))
-                      : p.support.filter((v) => v !== url),
-                  })
-                }
-              />
-            ))}
+            {field("seconds", "Duration in seconds")}
+            {field("aspect", "Aspect ratio")}
+            {field("position", "Thumbnail position")}
+
             {field("external", "External video URL (optional)", "url")}
           </Panel>
           <Panel title="Creative details">

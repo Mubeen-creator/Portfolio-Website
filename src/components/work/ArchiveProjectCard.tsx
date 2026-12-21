@@ -44,6 +44,20 @@ export function ArchiveProjectCard({
     };
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !hoveringVideo || typeof IntersectionObserver === "undefined")
+      return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) {
+        video.pause();
+        setHoveringVideo(false);
+      }
+    });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [hoveringVideo]);
+
   function handlePointerEnter() {
     if (!canHoverPreview) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

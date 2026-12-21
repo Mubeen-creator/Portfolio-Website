@@ -5,7 +5,7 @@ import {
   signIn,
   signOut,
 } from "@/lib/supabase/auth";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -231,20 +231,6 @@ export function AdminLayout() {
     [popup, show] = useState(""),
     [query, search] = useState(""),
     [notice, notify] = useState("");
-  const urls = useRef(new Set<string>());
-  const previousAssets = useRef(data.assets);
-  useEffect(() => {
-    for (const { url } of previousAssets.current) {
-      if (
-        urls.current.has(url) &&
-        !data.assets.some((item) => item.url === url)
-      ) {
-        URL.revokeObjectURL(url);
-        urls.current.delete(url);
-      }
-    }
-    previousAssets.current = data.assets;
-  }, [data.assets]);
   const path = useLocation({ select: (l) => l.pathname });
   const title = path.endsWith("/edit")
     ? "Edit Project"
@@ -254,13 +240,11 @@ export function AdminLayout() {
         "Dashboard");
   const fresh = data.messages.filter(unread);
   useEffect(() => {
-    const stored = urls.current;
     try {
       collapse(localStorage.getItem("studio-mini") === "1");
     } catch {
       /* optional preference */
     }
-    return () => stored.forEach((url) => URL.revokeObjectURL(url));
   }, []);
   useEffect(() => {
     open(false);
@@ -272,11 +256,6 @@ export function AdminLayout() {
     const id = setTimeout(() => notify(""), 3000);
     return () => clearTimeout(id);
   }, [notice]);
-  function localURL(file: Blob) {
-    const url = URL.createObjectURL(file);
-    urls.current.add(url);
-    return url;
-  }
   function close() {
     search("");
     open(false);
@@ -296,7 +275,7 @@ export function AdminLayout() {
   const match = (text: string) =>
     text.toLowerCase().includes(query.trim().toLowerCase());
   return (
-    <Preview.Provider value={{ data, set, localURL, notify }}>
+    <Preview.Provider value={{ data, set, notify }}>
       <div className="studio min-h-dvh">
         <div
           className={
@@ -396,8 +375,7 @@ export function AdminLayout() {
             </div>
             <Outlet />
             <small>
-              Content saves to Supabase. Media storage, inquiries and analytics
-              are previews.
+              Content saves to Supabase. Inquiries and analytics are previews.
             </small>
           </main>
         </div>

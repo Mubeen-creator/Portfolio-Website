@@ -5,7 +5,7 @@ import {
   type SetStateAction,
 } from "react";
 import { workProjects } from "@/data/work-projects";
-import { services } from "@/data/services";
+
 import { siteConfig } from "@/data/site";
 import type { Inquiry } from "@/lib/contact";
 
@@ -172,16 +172,6 @@ export function createPreview() {
           ? "Archived"
           : "Published",
   }));
-  const assets = [
-    ...new Set([
-      ...projects.map((p) => p.thumbnail),
-      ...services.map((s) => s.media),
-    ]),
-  ].map((url): Asset => ({
-    url,
-    name: url.split("/").pop() ?? "Thumbnail",
-    kind: "Thumbnail",
-  }));
   const messages = samples.map(
     ([name, company, projectType, budget, details, date], i): Message => ({
       id: String(i),
@@ -200,13 +190,13 @@ export function createPreview() {
       reply: "",
     }),
   );
-  return { demoProjects: projects, assets, messages };
+  return { demoProjects: projects, messages };
 }
 export type Studio = ReturnType<typeof createPreview>;
 export const Preview = createContext<{
   data: Studio;
   set: Dispatch<SetStateAction<Studio>>;
-  localURL: (file: Blob) => string;
+
   notify: (message: string) => void;
 } | null>(null);
 export function useStudio() {

@@ -204,7 +204,7 @@ export function ProjectDetail({
                   {media.type === "video" ? (
                     <VideoPlayer
                       title={media.alt}
-                      poster={project.thumbnail}
+                      poster={media.poster || project.thumbnail}
                       aspect={media.aspect}
                       videoUrl={media.url}
                       constrainVertical={false}

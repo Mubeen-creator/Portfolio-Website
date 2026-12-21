@@ -1,3 +1,4 @@
+import { Storage } from "./Media";
 import { Loading } from "./Portfolio";
 import { usePortfolio } from "@/lib/admin/usePortfolio";
 import { Link } from "@tanstack/react-router";
@@ -21,36 +22,10 @@ import {
   PanelsTopLeft,
   Inbox,
   ArrowUpRight,
-  HardDrive,
 } from "lucide-react";
 import { useStudio, traffic, unread } from "@/data/admin/preview";
 import { ProjectTable } from "./Projects";
 import { Panel, Badge, Heading, Field } from "./UI";
-
-export function Storage() {
-  return (
-    <Panel title="Storage overview" action={<HardDrive size={18} />}>
-      <div className="spread">
-        <strong>6.4 GB of 10 GB</strong>
-        <Badge>Sample</Badge>
-      </div>
-      <div className="flex h-2 overflow-hidden rounded-full bg-[var(--line)]">
-        <div className="w-[52%] bg-[var(--highlight)]" />
-        <div className="w-[12%] bg-[var(--sub)]" />
-      </div>
-      {[
-        ["Videos", "5.2 GB"],
-        ["Images", "1.2 GB"],
-        ["Available", "3.6 GB"],
-      ].map(([label, value]) => (
-        <div className="spread" key={label}>
-          <p>{label}</p>
-          <strong>{value}</strong>
-        </div>
-      ))}
-    </Panel>
-  );
-}
 
 function Stats({
   counts,

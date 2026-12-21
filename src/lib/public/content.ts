@@ -35,6 +35,13 @@ const link = z
       return "";
     }
   });
+const asset = z.union([
+  z
+    .string()
+    .regex(/^\/files\/[a-f0-9-]{36}\.(?:jpg|png|webp|avif|mp4|mov|webm)$/),
+  link,
+]);
+
 const meta = z.object({
   title: text,
   description: text,
@@ -73,15 +80,15 @@ const site = z.object({
           href,
         })),
     ),
-  logo: link,
-  favicon: link,
-  share: link,
+  logo: asset,
+  favicon: asset,
+  share: asset,
   theme: text,
   accent: text,
   bio: text,
   years: z.number().nullable().default(null),
   workflow: list,
-  portrait: link,
+  portrait: asset,
   seo: z.record(meta).default({}),
 });
 const home = z.object({
@@ -102,20 +109,27 @@ const home = z.object({
   marquee: list,
   description: text,
   closing: text,
-  poster: link,
-  video: link,
+  poster: asset,
+  video: asset,
 });
-const media = z.object({ url: link, type: text, alt: text, caption: text });
+const media = z.object({
+  url: asset,
+  poster: asset,
+  aspect: z.enum(["16/9", "4/5", "9/16", "1/1"]).default("16/9"),
+  type: text,
+  alt: text,
+  caption: text,
+});
 const row = z.object({
   slug: z.string(),
   title: z.string(),
   brand: text,
   featured: z.boolean(),
-  thumbnail: link,
+  thumbnail: asset,
   position: text,
-  video: link,
+  video: asset,
   external: link,
-  preview: link,
+  preview: asset,
   year: z.number().nullable().default(null),
   duration: z.number().optional(),
   aspect: text,
@@ -189,7 +203,8 @@ function project(p: z.infer<typeof row>): Project {
         url: m.url,
         alt: m.alt || p.title,
         caption: m.caption,
-        aspect: "16/9",
+        aspect: m.aspect,
+        poster: m.poster,
         type: ["video", "preview"].includes(m.type) ? "video" : "image",
       })),
   };
@@ -209,7 +224,7 @@ const payload = z.object({
         line: text,
         points: list,
         deliverables: list,
-        media: link,
+        media: asset,
         filters: list,
       }),
     )
@@ -226,7 +241,9 @@ const payload = z.object({
       }),
     )
     .default([]),
-  tools: z.array(z.object({ name: text, group: text, logo: link })).default([]),
+  tools: z
+    .array(z.object({ name: text, group: text, logo: asset }))
+    .default([]),
 });
 export type Website = z.infer<typeof payload>;
 export const empty = payload.parse({ site: {} });
@@ -292,7 +309,7 @@ export function pageHead(data: PageData | undefined, key: Page, slug?: string) {
     defaults?.description ||
     s?.title ||
     "Creative portfolio";
-  const image = p && p.thumbnail !== frame ? p.thumbnail : s?.share;
+  const picture = p && p.thumbnail !== frame ? p.thumbnail : s?.share;
   const socialTitle = p
     ? title
     : specific?.socialTitle ||
@@ -321,6 +338,8 @@ export function pageHead(data: PageData | undefined, key: Page, slug?: string) {
             ? "/work/" + encodeURIComponent(p.slug)
             : "/" + key)
       : "";
+  const image =
+    picture?.startsWith("/files/") && origin ? origin + picture : picture;
   return {
     meta: [
       { title },

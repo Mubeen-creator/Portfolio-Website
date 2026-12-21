@@ -17,6 +17,15 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      studio_media: {
+        Args: { input: Record<string, unknown> };
+        Returns: unknown;
+      };
+      studio_project_gallery_save: {
+        Args: { input: Record<string, unknown> };
+        Returns: string;
+      };
+      website_file: { Args: { token: string }; Returns: unknown };
       website_page: {
         Args: { page: string; project_slug: string | null };
         Returns: unknown;

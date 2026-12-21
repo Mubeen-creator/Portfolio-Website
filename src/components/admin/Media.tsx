@@ -1,435 +1,531 @@
-import { useRef, useState, useEffect } from "react";
-import { UploadCloud, Download, ImagePlus } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useStudio, ratio } from "@/data/admin/preview";
 import {
-  time,
-  ratio,
-  useStudio,
-  uses,
   type Asset,
-  type Studio,
-} from "@/data/admin/preview";
-import { Heading, Modal, Views, Confirm, Field, Panel } from "./UI";
+  type Kind,
+  type Stats,
+  type Command,
+  kinds,
+  isMovie,
+  size,
+  fileURL,
+} from "@/lib/media/model";
+import { media } from "@/lib/media/upload";
+import { UploadQueue } from "./UploadQueue";
+import { Loading, Pages } from "./Portfolio";
+import { Heading, Panel, Modal, Field, Check, Views } from "./UI";
 
-function size(n?: number) {
-  return n === undefined
-    ? ""
-    : n > 1048576
-      ? (n / 1048576).toFixed(1) + " MB"
-      : Math.ceil(n / 1024) + " KB";
-}
-function info(a: Asset) {
-  return [
-    a.kind,
-    size(a.size),
-    a.width &&
-      a.height &&
-      a.width + " × " + a.height + " · " + ratio(a.width, a.height),
-    a.duration != null && time(a.duration),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-function isVideo(a: Asset) {
-  return a.kind === "Video" || a.kind === "Preview clip";
-}
-function metadata(a: Asset): Promise<Asset> {
-  return new Promise((resolve) => {
-    if (isVideo(a)) {
-      const el = document.createElement("video");
-      el.preload = "metadata";
-      el.onloadedmetadata = () =>
-        resolve({
-          ...a,
-          width: el.videoWidth,
-          height: el.videoHeight,
-          ...(Number.isFinite(el.duration) ? { duration: el.duration } : {}),
-        });
-      el.onerror = () => resolve(a);
-      el.src = a.url;
-    } else {
-      const el = new Image();
-      el.onload = () =>
-        resolve({ ...a, width: el.naturalWidth, height: el.naturalHeight });
-      el.onerror = () => resolve(a);
-      el.src = a.url;
-    }
+type Filter = Extract<Command, { op: "list" }>;
+const opts = {
+  enabled: typeof window !== "undefined",
+  retry: false,
+  gcTime: 0,
+};
+function useStats() {
+  return useQuery({
+    ...opts,
+    queryKey: ["media", "stats"],
+    queryFn: () => media({ op: "stats" }),
   });
 }
-function replace(data: Studio, old: string, next: Asset | null): Studio {
-  const url = next?.url ?? "";
-  const swap = (v: string) => (v === old ? url : v);
-  return {
-    ...data,
-    assets: data.assets.filter((a) => a.url !== old),
-    demoProjects: data.demoProjects.map((p) => ({
-      ...p,
-      thumbnail: swap(p.thumbnail),
-      video: swap(p.video),
-      clip: swap(p.clip),
-      support: p.support.map(swap).filter(Boolean),
-      ...(p.video === old
-        ? {
-            duration: next?.duration ? time(next.duration) : "",
-            aspect:
-              next?.width && next.height ? ratio(next.width, next.height) : "",
-          }
-        : {}),
-    })),
-  };
+function useFiles(input: Filter) {
+  return useQuery({
+    ...opts,
+    queryKey: ["media", input],
+    queryFn: () => media(input),
+  });
 }
-
-export function Drop({
-  label,
-  kind,
-  value = "",
-  on,
-  capture,
-  multiple = false,
-  library = true,
-}: {
-  label: string;
-  kind?: Asset["kind"] | undefined;
-  value?: string;
-  on?: (asset: Asset | null) => void;
-  capture?: (a: Asset) => void;
-  multiple?: boolean;
-  library?: boolean;
-}) {
-  const { data, set, localURL } = useStudio();
-  const ref = useRef<HTMLVideoElement>(null),
-    input = useRef<HTMLInputElement>(null);
-  const [over, hover] = useState(false),
-    [error, fail] = useState(""),
+function message(e: unknown) {
+  return e instanceof Error ? e.message : "Operation failed.";
+}
+export function Storage() {
+  const q = useStats(),
+    s = q.data,
+    [status, set] = useState(""),
     [busy, wait] = useState(false);
-  const current = data.assets.find((a) => a.url === value);
-  const accept = kind
-    ? kind === "Image" || kind === "Thumbnail"
-      ? "image/*"
-      : "video/*"
-    : "video/*,image/*";
-  const available =
-    library && !multiple
-      ? data.assets.filter(
-          (a) =>
-            a.url !== value && accept.includes(isVideo(a) ? "video" : "image"),
-        )
-      : [];
-  async function choose(files: File[], frame = false) {
-    if (!files.length) return;
-    fail("");
+  async function check(clean: boolean) {
+    if (
+      clean &&
+      !confirm(
+        "Remove expired uploads and retired files permanently from storage?",
+      )
+    )
+      return;
     wait(true);
     try {
-      const assets = await Promise.all(
-        files.slice(0, multiple ? files.length : 1).map((file) => {
-          const video = file.type.startsWith("video/");
-          if (
-            !frame &&
-            ((!video && !file.type.startsWith("image/")) ||
-              !accept.includes(video ? "video" : "image"))
-          )
-            throw Error("Select a compatible image or video.");
-          return metadata({
-            url: localURL(file),
-            kind: frame ? "Thumbnail" : (kind ?? (video ? "Video" : "Image")),
-            name: file.name,
-            size: file.size,
-          });
-        }),
+      set(
+        clean
+          ? "Cleaned up " +
+              (await media({ op: "cleanup", confirmed: true })) +
+              " sessions."
+          : (await media({ op: "test" }))
+            ? "Bucket accessible."
+            : "Unavailable",
       );
-      if (assets.some((a) => !a.width))
-        throw Error(
-          "This browser could not preview the file. Choose another format.",
-        );
-      set((d) => ({ ...d, assets: [...assets, ...d.assets] }));
-      if (frame) capture?.(assets[0]!);
-      else assets.forEach((a) => on?.(a));
+      await q.refetch();
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Unable to preview file.");
+      set(message(e));
     } finally {
       wait(false);
     }
   }
-  function grab() {
-    const video = ref.current;
-    if (!video || video.readyState < 2) {
-      fail("Play or seek the video first.");
-      return;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d")?.drawImage(video, 0, 0);
-    canvas.toBlob(
-      (blob) => {
-        if (blob)
-          void choose(
-            [new File([blob], "frame.jpg", { type: "image/jpeg" })],
-            true,
-          );
-      },
-      "image/jpeg",
-      0.93,
-    );
-  }
   return (
-    <div
-      className={"drop " + (over ? "over" : "")}
-      onDragOver={(e) => {
-        e.preventDefault();
-        hover(true);
-      }}
-      onDragLeave={() => hover(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        hover(false);
-        void choose(Array.from(e.dataTransfer.files));
-      }}
-    >
-      <strong>{label}</strong>
-      {current ? (
-        <>
-          {isVideo(current) ? (
-            <video
-              ref={ref}
-              src={value}
-              controls
-              playsInline
-              className="max-h-56 w-full"
-            />
-          ) : (
-            <img
-              src={value}
-              alt={current.name}
-              className="max-h-40 rounded-lg"
-            />
-          )}
-          <small>
-            {current.name} · {info(current)}
-          </small>
-        </>
+    <Panel title="Storage overview">
+      {!s ? (
+        <Loading query={q} />
       ) : (
         <>
-          <UploadCloud className="muted" size={24} />
-          <small>Drop files here · Local preview only</small>
+          <strong>
+            {s.configured
+              ? "R2 settings present"
+              : "Cloudflare R2 configuration pending"}
+          </strong>
+          <p>
+            {size(s.bytes)} across {s.count} files / {s.videos} videos /{" "}
+            {s.images} images / {s.thumbnails} thumbnails / {s.previews}{" "}
+            previews / {s.unused} unused
+          </p>
+          <details className="break-all">
+            <summary>Largest and recent files</summary>
+            <h3>Largest files</h3>
+            {s.largest.map((v, i) => {
+              const split = v.lastIndexOf(" / ");
+              return (
+                <p key={i}>
+                  {v.slice(0, split)} ({size(Number(v.slice(split + 3)))})
+                </p>
+              );
+            })}
+            <h3>Recent uploads</h3>
+            {s.recent.map((v, i) => (
+              <p key={i}>{v}</p>
+            ))}
+          </details>
+          <div className="row">
+            <button
+              className="act"
+              disabled={busy}
+              onClick={() => void check(false)}
+            >
+              Test connection
+            </button>
+            <button
+              className="act"
+              disabled={busy || !s.configured}
+              onClick={() => void check(true)}
+            >
+              Clean up storage
+            </button>
+          </div>
+          <p role="status">{status}</p>
         </>
       )}
-      <input
-        ref={input}
-        hidden
-        type="file"
-        aria-label={label}
-        multiple={multiple}
-        accept={accept}
-        onChange={(e) => {
-          void choose(Array.from(e.target.files ?? []));
-          e.target.value = "";
-        }}
+    </Panel>
+  );
+}
+function Preview({ a, full = false }: { a: Asset; full?: boolean }) {
+  const cls = full
+      ? "w-full max-h-72 object-contain"
+      : "h-24 w-full object-contain",
+    src = a.external || fileURL(a.id);
+  if (!isMovie(a.file_type))
+    return (
+      <img
+        className={cls}
+        loading="lazy"
+        src={src}
+        alt={a.alt_text || a.file_name}
       />
-      <div className="row justify-center">
-        <button
-          type="button"
-          className="act"
-          disabled={busy}
-          onClick={() => input.current?.click()}
-        >
-          {busy ? "Reading…" : current ? "Replace file" : "Browse Files"}
-        </button>
-        {current && (
-          <button type="button" className="act" onClick={() => on?.(null)}>
-            Remove
+    );
+  const poster = a.thumbnail_id ? fileURL(a.thumbnail_id) : undefined;
+  return full ? (
+    <video
+      className={cls}
+      controls
+      playsInline
+      preload="metadata"
+      src={src}
+      poster={poster}
+    />
+  ) : poster ? (
+    <img className={cls} loading="lazy" src={poster} alt="" />
+  ) : (
+    <span className="grid h-24 place-items-center">Play video</span>
+  );
+}
+function Details({
+  a,
+  stats,
+  close,
+}: {
+  a: Asset;
+  stats?: Stats | undefined;
+  close: () => void;
+}) {
+  const [name, rename] = useState(a.file_name),
+    [alt, describe] = useState(a.alt_text ?? ""),
+    [visible, show] = useState(a.is_public),
+    [replace, toggle] = useState(false),
+    [error, set] = useState(""),
+    [busy, wait] = useState(false);
+  const cache = useQueryClient(),
+    { notify } = useStudio();
+  async function save(remove: boolean) {
+    if (
+      remove &&
+      !confirm(
+        "Delete this unused record and schedule its stored file for permanent removal?",
+      )
+    )
+      return;
+    wait(true);
+    try {
+      const base = { id: a.id, expected: a.updated_at };
+      await media(
+        remove
+          ? { ...base, op: "delete", confirmed: true }
+          : { ...base, op: "update", name, alt, visible },
+      );
+      await Promise.all(
+        ["media", "portfolio", "content"].map((k) =>
+          cache.invalidateQueries({ queryKey: [k] }),
+        ),
+      );
+      notify(
+        remove
+          ? "Deleted. Run storage cleanup to purge retired files."
+          : "Media saved.",
+      );
+      close();
+    } catch (e) {
+      set(message(e));
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <Modal title="File information" close={close}>
+      <div className="stack break-words">
+        <Preview a={a} full />
+        <p>
+          {a.original_file_name} / {a.mime_type} / {size(a.file_size)} /{" "}
+          {new Date(a.created_at).toLocaleString()}
+        </p>
+        <p>
+          {a.width && a.height
+            ? a.width + " x " + a.height + " / " + ratio(a.width, a.height)
+            : ""}{" "}
+          {a.duration_seconds ? a.duration_seconds + " seconds" : ""}
+        </p>
+        <strong>Used in {a.usages.length} places</strong>
+        {a.usages.map((u, i) => (
+          <p key={i}>{u}</p>
+        ))}
+        <div className="row">
+          <a className="act" href={fileURL(a.id) + "?download=1"} download>
+            Download
+          </a>
+          {a.url && (
+            <button
+              className="act"
+              onClick={() =>
+                navigator.clipboard
+                  .writeText(new URL(a.url!, location.origin).href)
+                  .then(
+                    () => notify("URL copied."),
+                    () => set("Clipboard unavailable."),
+                  )
+              }
+            >
+              Copy public URL
+            </button>
+          )}
+        </div>
+        <Field label="File name" value={name} on={rename} />
+        <Field label="Alt text" type="area" value={alt} on={describe} />
+        <Check
+          label="Allow public delivery when published"
+          value={visible}
+          on={show}
+        />
+        {error && <p role="alert">{error}</p>}
+        <div className="row">
+          <button
+            className="act primary"
+            disabled={busy}
+            onClick={() => void save(false)}
+          >
+            Save changes
           </button>
-        )}
-        {current && capture && (
-          <button type="button" className="act" onClick={grab}>
-            <ImagePlus size={15} />
-            Capture frame
+          <button
+            className="act"
+            disabled={busy || !stats?.configured}
+            onClick={() => toggle(!replace)}
+          >
+            Replace media
           </button>
+          <button
+            className="act danger"
+            disabled={busy || !!a.usages.length}
+            onClick={() => void save(true)}
+          >
+            Delete unused file
+          </button>
+        </div>
+        {replace && stats && (
+          <>
+            <p>
+              Replacement affects all listed uses. The previous public link will
+              expire.
+            </p>
+            <UploadQueue
+              stats={stats}
+              kind={a.file_type}
+              replace={a}
+              onSaved={close}
+            />
+          </>
         )}
       </div>
-      {available.length > 0 && (
-        <select
-          aria-label={"Choose " + label + " from library"}
-          value=""
-          onChange={(e) => {
-            const a = available.find((item) => item.url === e.target.value);
-            if (a) on?.(a);
-          }}
-        >
-          <option disabled value="">
-            Choose from library
-          </option>
-          {available.map((a) => (
-            <option value={a.url} key={a.url}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+    </Modal>
+  );
+}
+type PickProps = {
+  kind?: "Image" | "Video" | "Both";
+  purpose?: Kind | undefined;
+  pick?: (a: Asset) => void;
+};
+function Library({ kind, purpose, pick }: PickProps) {
+  const q = useStats(),
+    [grid, view] = useState(true),
+    [active, open] = useState<Asset>(),
+    [adding, add] = useState(false);
+  const [f, filter] = useState<Filter>({
+    op: "list",
+    page: 1,
+    sort: "latest",
+    kind:
+      purpose === "thumbnail"
+        ? "cover"
+        : kind === "Image"
+          ? "visual"
+          : kind === "Video"
+            ? "motion"
+            : "",
+  });
+  const files = useFiles(f),
+    page = f.page ?? 1;
+  function update(change: Partial<Filter>) {
+    filter({ ...f, page: 1, ...change });
+  }
+  return (
+    <div className="stack">
+      <div className="spread">
+        <button className="act primary" onClick={() => add(!adding)}>
+          {adding ? "Close uploader" : "Upload Media"}
+        </button>
+        <Views grid={grid} on={view} />
+      </div>
+      {adding &&
+        (!q.data ? (
+          <Loading query={q} />
+        ) : q.data.configured ? (
+          <UploadQueue
+            stats={q.data}
+            kind={
+              purpose ??
+              (kind === "Image"
+                ? "image"
+                : kind === "Video"
+                  ? "video"
+                  : undefined)
+            }
+            onSaved={pick}
+          />
+        ) : (
+          <p>
+            Cloudflare R2 configuration pending. Existing library files remain
+            available.
+          </p>
+        ))}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label="Search media"
+          value={f.search ?? ""}
+          on={(search) => update({ search })}
+        />
+        {(!kind || kind === "Both") && (
+          <Field
+            label="Type"
+            options={["All Media", ...kinds, "unused"]}
+            value={f.kind || "All Media"}
+            on={(k) =>
+              update({ kind: k === "All Media" ? "" : (k as Kind | "unused") })
+            }
+          />
+        )}
+        <Field
+          label="Visibility"
+          options={["All", "Public", "Private"]}
+          value={
+            f.visibility === "true"
+              ? "Public"
+              : f.visibility === "false"
+                ? "Private"
+                : "All"
+          }
+          on={(v) =>
+            update({
+              visibility: v === "All" ? "" : v === "Public" ? "true" : "false",
+            })
+          }
+        />
+        <Field
+          label="Sort"
+          options={["latest", "oldest", "name", "largest"]}
+          value={f.sort!}
+          on={(sort) => update({ sort: sort as Filter["sort"] })}
+        />
+      </div>
+      {!files.data ? (
+        <Loading query={files} />
+      ) : (
+        <>
+          <div
+            className={
+              grid ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "stack"
+            }
+          >
+            {files.data.items.map((a) => (
+              <div className="panel min-w-0" key={a.id}>
+                <button
+                  className={
+                    grid
+                      ? "grid w-full gap-2 text-left"
+                      : "grid w-full grid-cols-[25%_1fr] items-center gap-3 text-left"
+                  }
+                  onClick={() => open(a)}
+                >
+                  <Preview a={a} />
+                  <span className="break-all">
+                    {a.file_name}
+                    <small className="block">
+                      {a.file_type} / {size(a.file_size)} /{" "}
+                      {a.is_public ? "Public allowed" : "Private"} /{" "}
+                      {a.usages.length} uses
+                    </small>
+                  </span>
+                </button>
+                {pick && (
+                  <button className="act" onClick={() => pick(a)}>
+                    Select
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {!files.data.items.length && <p>No matching files.</p>}
+          <Pages
+            page={page}
+            total={files.data.total}
+            size={12}
+            on={(page) => update({ page })}
+          />
+        </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {active && (
+        <Details a={active} stats={q.data} close={() => open(undefined)} />
+      )}
     </div>
   );
 }
-function usage(d: Studio, url: string) {
-  return [...d.demoProjects.filter((p) => uses(p, url)).map((p) => p.title)];
-}
 export function Media() {
-  const { data, set } = useStudio();
-  const [q, query] = useState(""),
-    [filter, filterBy] = useState("All Files"),
-    [grid, view] = useState(true),
-    [selected, select] = useState(""),
-    [upload, show] = useState(false),
-    [remove, confirm] = useState(false);
-  const a = data.assets.find((a) => a.url === selected);
-  const initialAssets = useRef(data.assets);
-  useEffect(() => {
-    for (const image of initialAssets.current.filter(
-      (a) => !a.url.startsWith("blob:") && !a.size,
-    )) {
-      void Promise.all([
-        metadata(image),
-        fetch(image.url).then((r) => r.blob()),
-      ])
-        .then(([asset, blob]) =>
-          set((d) => ({
-            ...d,
-            assets: d.assets.map((item) =>
-              item.url === asset.url ? { ...asset, size: blob.size } : item,
-            ),
-          })),
-        )
-        .catch(() => {});
-    }
-  }, [set]);
-  const list = data.assets.filter(
-    (item) =>
-      item.name.toLowerCase().includes(q.toLowerCase()) &&
-      (filter === "All Files" ||
-        (filter === "Videos" && isVideo(item)) ||
-        (filter === "Images" && !isVideo(item)) ||
-        (filter === "Thumbnails" && item.kind === "Thumbnail") ||
-        (filter === "Preview Clips" && item.kind === "Preview clip") ||
-        (filter === "Unused Media" && !usage(data, item.url).length)),
-  );
   return (
-    <>
+    <div className="stack">
       <Heading
-        title="Media Library"
-        sub="Browser previews only. Nothing is uploaded."
-      >
-        <button className="act primary" onClick={() => show(true)}>
-          <UploadCloud size={17} />
-          Upload Media
-        </button>
-      </Heading>
-      <div className="spread">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field
-            type="search"
-            label="Search files"
-            placeholder="File name"
-            value={q}
-            on={query}
-          />
-          <Field
-            label="Media type"
-            value={filter}
-            on={filterBy}
-            options={[
-              "All Files",
-              "Videos",
-              "Images",
-              "Thumbnails",
-              "Preview Clips",
-              "Unused Media",
-            ]}
-          />
-        </div>
-        <Views grid={grid} on={view} />
-      </div>
-      {!list.length && <Panel>No files match this search.</Panel>}
-      <div className={grid ? "tiles" : "stack"}>
-        {list.map((item) => {
-          const used = usage(data, item.url);
-          const css = grid
-            ? "aspect-video w-full rounded-lg object-cover"
-            : "size-16 rounded-lg object-cover";
-          return (
-            <button
-              className={"panel text-left " + (grid ? "stack" : "row")}
-              key={item.url}
-              onClick={() => select(item.url)}
-            >
-              {isVideo(item) ? (
-                <video src={item.url} muted className={css} />
-              ) : (
-                <img src={item.url} alt="" className={css} />
-              )}
-              <div className="min-w-0">
-                <strong>{item.name}</strong>
-                <p className="mt-1 text-xs">{info(item)}</p>
-                <small>
-                  {used.length ? used.length + " references" : "Unused"}
-                </small>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      {upload && (
-        <Modal title="Upload Media" close={() => show(false)}>
-          <Drop label="Images and videos" multiple on={() => show(false)} />
-        </Modal>
-      )}
-      {a && (
-        <Modal drawer title="Media details" close={() => select("")}>
-          <div className="stack">
-            {isVideo(a) ? (
-              <video controls src={a.url} className="max-h-80" />
-            ) : (
-              <img
-                className="max-h-80 object-contain"
-                src={a.url}
-                alt={a.name}
-              />
-            )}
-            <strong>{a.name}</strong>
-            <p>{info(a)}</p>
-            <h2>Used by</h2>
-            <p>{usage(data, a.url).join(", ") || "Unused"}</p>
-            <Drop
-              library={false}
-              label="Replace media in all preview references"
-              kind={a.kind}
-              on={(next) => {
-                if (next) {
-                  set((d) => replace(d, a.url, next));
-                  select(next.url);
-                }
-              }}
-            />
-            <div className="row">
-              <a className="act" href={a.url} download={a.name}>
-                <Download size={16} />
-                Download
-              </a>
-              <button className="act danger" onClick={() => confirm(true)}>
-                Remove
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-      {remove && a && (
-        <Confirm
-          label="Remove media from the library and all preview references"
-          close={() => confirm(false)}
-          run={() => {
-            set((d) => replace(d, a.url, null));
-            select("");
-          }}
-        />
-      )}
+        title="Media library"
+        sub="Upload, organize and reuse your portfolio files."
+      />
+      <Panel title="All Media">
+        <Library />
+      </Panel>
+      <Storage />
+    </div>
+  );
+}
+function Selected({ id }: { id: string }) {
+  const q = useFiles({ op: "list", id }),
+    a = q.data?.items[0];
+  return a ? (
+    <>
+      <Preview a={a} full />
+      <small className="break-all">
+        {a.file_name} {a.is_public ? "" : "(Private)"}
+      </small>
     </>
+  ) : q.data ? (
+    <p>Unavailable</p>
+  ) : (
+    <Loading query={q} />
+  );
+}
+export function MediaField({
+  label,
+  value,
+  on,
+  kind = "Image",
+  fallback,
+  preview,
+  purpose,
+}: {
+  label: string;
+  value: string | null;
+  on: (id: string | null, a?: Asset) => void;
+  fallback?: string;
+  preview?: (url: string, video: boolean) => void;
+} & PickProps) {
+  const [open, toggle] = useState(false);
+  return (
+    <div className="stack min-w-0">
+      <strong>{label}</strong>
+      {value ? (
+        <Selected id={value} />
+      ) : fallback ? (
+        <img className="max-h-28 object-contain" src={fallback} alt="" />
+      ) : null}
+      <div className="row">
+        <button type="button" className="act" onClick={() => toggle(true)}>
+          {value ? "Change media" : "Choose or upload"}
+        </button>
+        {value && (
+          <button
+            type="button"
+            className="act"
+            onClick={() => {
+              on(null);
+              preview?.("", false);
+            }}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+      {open && (
+        <Modal title={label} close={() => toggle(false)}>
+          <Library
+            kind={kind}
+            purpose={
+              purpose ?? (/logo|favicon/i.test(label) ? "logo" : undefined)
+            }
+            pick={(a) => {
+              on(a.id, a);
+              preview?.(a.external || fileURL(a.id), isMovie(a.file_type));
+              toggle(false);
+            }}
+          />
+        </Modal>
+      )}
+    </div>
   );
 }

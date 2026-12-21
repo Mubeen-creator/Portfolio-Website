@@ -6,7 +6,7 @@ import { Featured } from "./Categories";
 import { Experience, Tools } from "./Collections";
 import { Controls, Entries, MediaField, Publication } from "./ContentFields";
 import { Loading } from "./Portfolio";
-import { Storage } from "./Dashboard";
+import { Storage } from "./Media";
 import { Panel, Field, Heading, Check, Tabs, Badge } from "./UI";
 export { Categories } from "./Categories";
 export { Services } from "./Collections";
@@ -531,7 +531,7 @@ export function Settings() {
             </>
           )}
           {tab === "Storage" && (
-            <p>Storage is a preview. Files selected locally are temporary.</p>
+            <p>Totals include verified files managed by this library.</p>
           )}
           {tab === "Account" && (
             <p>
