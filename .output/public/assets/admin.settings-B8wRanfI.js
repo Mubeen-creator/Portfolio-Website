@@ -1,0 +1,1 @@
+import{a as e}from"./Content-Cf76zfFO.js";var t=e;export{t as component};

@@ -1,0 +1,1 @@
+import{t as e}from"./Dashboard-BiJ94yad.js";var t=e;export{t as component};

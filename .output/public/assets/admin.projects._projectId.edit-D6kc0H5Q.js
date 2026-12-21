@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-Cx0BB4qO.js";import{t}from"./Projects-C0WDvvLY.js";import{t as n}from"./index-BvPYCG5S.js";var r=e(),i=function(){let{projectId:e}=n.useParams();return(0,r.jsx)(t,{id:e},e)};export{i as component};
