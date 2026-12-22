@@ -1,4 +1,27 @@
-export const inquiryEndpoint: string = "";
+import { z } from "zod";
+export const sitekey = import.meta.env["VITE_TURNSTILE_SITE_KEY"]?.trim();
+export const services = [
+  "DTC & Direct Response Ads",
+  "AI UGC & Avatar Ads",
+  "AI Storytelling & Commercials",
+  "AI Mini-Movies and Drama",
+  "AI Animation",
+  "AI Song Ads",
+  "AI VSLs & Faceless Ads",
+  "Creative Testing & Variations",
+  "Long-Term Collaboration",
+  "Other",
+];
+export const budgets = [
+  "Under $500",
+  "$500–$1,000",
+  "$1,000–$2,500",
+  "$2,500–$5,000",
+  "$5,000+",
+  "Monthly Retainer",
+  "Let's Discuss",
+];
+export const inquiryEndpoint = "/api/inquiries";
 export interface Inquiry {
   name: string;
   email: string;
@@ -27,6 +50,14 @@ export function validateInquiry(data: Inquiry) {
     errors.details = "Describe your project in at least 20 characters.";
   else if (details.length > 4000)
     errors.details = "Keep project details under 4,000 characters.";
+  if (data.projectType && !services.includes(data.projectType))
+    errors.projectType = "Choose a listed service.";
+  if (data.budget && !budgets.includes(data.budget))
+    errors.budget = "Choose a listed budget.";
+  if (!z.string().email().safeParse(data.email.trim()).success)
+    errors.email = "Enter a valid email address.";
+  for (const k of ["name", "email", "company"] as const)
+    if (/\p{Cc}/u.test(data[k])) errors[k] = "Use a single line.";
   return errors;
 }
 
@@ -54,14 +85,19 @@ export function inquiryMailto(data: Inquiry, email: string) {
 }
 
 // The delivery API must explicitly confirm acceptance before showing success.
-export async function submitInquiry(data: Inquiry): Promise<void> {
-  if (!inquiryEndpoint || Object.keys(validateInquiry(data)).length)
+export async function submitInquiry(
+  data: Inquiry,
+  request: string,
+  token: string,
+  website: string,
+): Promise<void> {
+  if (Object.keys(validateInquiry(data)).length)
     throw new Error("Inquiry unavailable");
   const response = await fetch(inquiryEndpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ op: "submit", ...data, request, token, website }),
+    signal: AbortSignal.timeout(50000),
   });
   if (!response.ok || (await response.json())?.success !== true)
     throw new Error("Delivery unconfirmed");

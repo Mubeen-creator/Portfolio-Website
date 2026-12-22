@@ -11,11 +11,18 @@ export default defineConfig({
   vite: {
     plugins: [
       {
-        name: "studio-private-r2-env",
+        name: "studio-private-env",
         apply: "serve",
         configureServer(server) {
           for (const [name, value] of Object.entries(
-            loadEnv(server.config.mode, server.config.root, "R2_"),
+            loadEnv(server.config.mode, server.config.root, [
+              "R2_",
+              "CONTACT_",
+              "RESEND_API_KEY",
+              "SITE_URL",
+              "TURNSTILE_SECRET_KEY",
+              "INQUIRY_SERVER_KEY",
+            ]),
           ))
             process.env[name] ??= value;
         },

@@ -25,6 +25,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminServicesRouteImport } from './routes/admin.services'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as ApiInquiriesRouteImport } from './routes/api.inquiries'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as FilesNameRouteImport } from './routes/files.$name'
 import { Route as WorkIndexRouteImport } from './routes/work.index'
@@ -113,6 +114,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiInquiriesRoute = ApiInquiriesRouteImport.update({
+  id: '/api/inquiries',
+  path: '/api/inquiries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMediaRoute = ApiMediaRouteImport.update({
   id: '/api/media',
   path: '/api/media',
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/admin/media': typeof AdminMediaRoute
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/inquiries': typeof ApiInquiriesRoute
   '/api/media': typeof ApiMediaRoute
   '/files/$name': typeof FilesNameRoute
   '/work/$slug': typeof WorkSlugRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/admin/media': typeof AdminMediaRoute
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/inquiries': typeof ApiInquiriesRoute
   '/api/media': typeof ApiMediaRoute
   '/files/$name': typeof FilesNameRoute
   '/work/$slug': typeof WorkSlugRoute
@@ -215,6 +223,7 @@ export interface FileRoutesById {
   '/admin/media': typeof AdminMediaRoute
   '/admin/services': typeof AdminServicesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/api/inquiries': typeof ApiInquiriesRoute
   '/api/media': typeof ApiMediaRoute
   '/files/$name': typeof FilesNameRoute
   '/work/$slug': typeof WorkSlugRoute
@@ -242,6 +251,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/services'
     | '/admin/settings'
+    | '/api/inquiries'
     | '/api/media'
     | '/files/$name'
     | '/work/$slug'
@@ -265,6 +275,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/services'
     | '/admin/settings'
+    | '/api/inquiries'
     | '/api/media'
     | '/files/$name'
     | '/work/$slug'
@@ -290,6 +301,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/services'
     | '/admin/settings'
+    | '/api/inquiries'
     | '/api/media'
     | '/files/$name'
     | '/work/$slug'
@@ -307,6 +319,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   ServicesRoute: typeof ServicesRoute
   WorkRoute: typeof WorkRouteWithChildren
+  ApiInquiriesRoute: typeof ApiInquiriesRoute
   ApiMediaRoute: typeof ApiMediaRoute
   FilesNameRoute: typeof FilesNameRoute
 }
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/inquiries': {
+      id: '/api/inquiries'
+      path: '/api/inquiries'
+      fullPath: '/api/inquiries'
+      preLoaderRoute: typeof ApiInquiriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/media': {
       id: '/api/media'
       path: '/api/media'
@@ -530,6 +550,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   ServicesRoute: ServicesRoute,
   WorkRoute: WorkRouteWithChildren,
+  ApiInquiriesRoute: ApiInquiriesRoute,
   ApiMediaRoute: ApiMediaRoute,
   FilesNameRoute: FilesNameRoute,
 }

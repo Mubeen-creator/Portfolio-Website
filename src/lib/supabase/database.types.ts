@@ -17,6 +17,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      inquiry_gateway: {
+        Args: { input: Record<string, unknown> };
+        Returns: unknown;
+      };
+      studio_inquiries: {
+        Args: { input: Record<string, unknown> };
+        Returns: unknown;
+      };
       studio_media: {
         Args: { input: Record<string, unknown> };
         Returns: unknown;

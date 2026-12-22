@@ -1,3 +1,4 @@
+import { useSummary } from "@/lib/inquiries/inbox";
 import { ProjectPicker } from "./Portfolio";
 import {
   recoverPassword,
@@ -31,12 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import {
-  Preview,
-  createPreview,
-  unread,
-  useStudio,
-} from "@/data/admin/preview";
+import { Preview, createPreview } from "@/data/admin/preview";
 import { Modal, Badge, Panel } from "./UI";
 import "./admin.css";
 
@@ -74,8 +70,7 @@ function Rail({
   profile: () => void;
   exit: () => void;
 }) {
-  const { data } = useStudio();
-  const count = data.messages.filter(unread).length;
+  const count = useSummary().data?.unread ?? 0;
   function item(name: string, child: React.ReactElement) {
     return mini ? (
       <Tooltip.Root>
@@ -238,7 +233,8 @@ export function AdminLayout() {
       ? "New Project"
       : (links.find((l) => l[2] === path.replace(/\/$/, ""))?.[1] ??
         "Dashboard");
-  const fresh = data.messages.filter(unread);
+  const summary = useSummary().data,
+    fresh = summary?.fresh ?? [];
   useEffect(() => {
     try {
       collapse(localStorage.getItem("studio-mini") === "1");
@@ -375,7 +371,7 @@ export function AdminLayout() {
             </div>
             <Outlet />
             <small>
-              Content saves to Supabase. Inquiries and analytics are previews.
+              Content and inquiries save to Supabase. Analytics is a preview.
             </small>
           </main>
         </div>
@@ -413,15 +409,16 @@ export function AdminLayout() {
               )}
               {popup === "Notifications" && (
                 <>
-                  <p>{fresh.length} unread sample inquiries</p>
+                  <p>{summary?.unread ?? "-"} unread inquiries</p>
                   {fresh.map((m) => (
                     <Link
                       key={m.id}
                       to="/admin/inquiries"
+                      hash={m.id}
                       onClick={close}
                       className="navitem"
                     >
-                      {m.name} · {m.projectType}
+                      {m.name} · {m.project_type}
                     </Link>
                   ))}
                 </>

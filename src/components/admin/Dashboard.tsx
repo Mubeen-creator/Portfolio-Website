@@ -1,3 +1,4 @@
+import { useSummary } from "@/lib/inquiries/inbox";
 import { Storage } from "./Media";
 import { Loading } from "./Portfolio";
 import { usePortfolio } from "@/lib/admin/usePortfolio";
@@ -23,7 +24,7 @@ import {
   Inbox,
   ArrowUpRight,
 } from "lucide-react";
-import { useStudio, traffic, unread } from "@/data/admin/preview";
+import { useStudio, traffic } from "@/data/admin/preview";
 import { ProjectTable } from "./Projects";
 import { Panel, Badge, Heading, Field } from "./UI";
 
@@ -35,12 +36,7 @@ function Stats({
   analytics?: boolean;
 }) {
   const labels = analytics
-    ? [
-        "Website visitors",
-        "Portfolio views",
-        "Video plays",
-        "Contact submissions",
-      ]
+    ? ["Website visitors", "Portfolio views", "Video plays"]
     : [
         "Total Projects",
         "Published Projects",
@@ -49,7 +45,7 @@ function Stats({
         "Archived Projects",
         "Featured Projects",
         "Total Categories",
-        "New Inquiries (sample)",
+        "Unread Inquiries",
       ];
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-5">
@@ -87,7 +83,7 @@ function Stats({
                     "Archived records",
                     "Marked featured",
                     "All categories",
-                    "Unread · Sample inbox",
+                    "Awaiting review",
                   ][i]}
             </small>
           </div>
@@ -96,8 +92,8 @@ function Stats({
   );
 }
 export function Dashboard() {
-  const { data } = useStudio();
-  const { messages } = data;
+  const summary = useSummary(),
+    info = summary.data;
   const query = usePortfolio({ mode: "dashboard" }),
     stats = query.data?.stats;
   return (
@@ -116,7 +112,7 @@ export function Dashboard() {
             stats.archived,
             stats.featured,
             stats.categories,
-            messages.filter(unread).length,
+            ...(info ? [info.unread] : []),
           ]}
         />
       ) : (
@@ -150,25 +146,42 @@ export function Dashboard() {
         )}
       </Panel>
       <div className="split">
-        <Panel title="Recent inquiries" action={<Badge>Sample inbox</Badge>}>
-          {messages
-            .filter((m) => !m.archived)
-            .slice(0, 3)
-            .map((m) => (
-              <Link key={m.id} to="/admin/inquiries" className="spread divider">
-                <div>
-                  <strong>{m.name}</strong>
-                  <p>
-                    {m.company} · {m.projectType}
-                  </p>
-                </div>
-                <div className="row">
-                  <small>{m.date}</small>
-                  <Badge on={!m.read}>{m.read ? "Read" : "Unread"}</Badge>
-                </div>
-              </Link>
-            ))}
-          {!messages.some((m) => !m.archived) && <p>No active inquiries.</p>}
+        <Panel
+          title="Recent inquiries"
+          action={
+            <Link to="/admin/inquiries" className="green">
+              View inbox
+            </Link>
+          }
+        >
+          {!info ? (
+            <Loading query={summary} />
+          ) : (
+            <>
+              <p>
+                {info.total} total / {info.unread} unread / {info.today} today /{" "}
+                {info.month} this month / {info.replied} replied
+              </p>
+              {info.recent.map((m) => (
+                <Link
+                  key={m.id}
+                  hash={m.id}
+                  to="/admin/inquiries"
+                  className="spread divider"
+                >
+                  <div className="break-words">
+                    <strong>{m.name}</strong>
+                    <p>
+                      {m.company} {m.project_type}
+                    </p>
+                  </div>
+                  <small>{new Date(m.submitted_at).toLocaleDateString()}</small>
+                  <Badge on={m.status === "unread"}>{m.status}</Badge>
+                </Link>
+              ))}
+              {!info.recent.length && <p>No inquiries yet.</p>}
+            </>
+          )}
         </Panel>
         <Storage />
       </div>
@@ -206,8 +219,8 @@ export function Analytics() {
   const { data } = useStudio();
   const [range, choose] = useState("30 days");
   const rows = traffic.slice(-parseInt(range));
-  const totals = (["visitors", "views", "plays", "submissions"] as const).map(
-    (k) => rows.reduce((n, r) => n + r[k], 0),
+  const totals = (["visitors", "views", "plays"] as const).map((k) =>
+    rows.reduce((n, r) => n + r[k], 0),
   );
   return (
     <>

@@ -1,36 +1,21 @@
+import { Challenge } from "./Challenge";
+import { motion, useReducedMotion } from "motion/react";
+import { useRef } from "react";
 import { useWebsite } from "@/lib/public/useWebsite";
 import { useState, type FormEvent, type ReactNode } from "react";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { Button, ArrowDiagonal } from "@/components/ui/brand-button";
 import {
-  inquiryEndpoint,
+  sitekey,
+  services,
+  budgets,
   inquiryMailto,
   submitInquiry,
   validateInquiry,
   type Inquiry,
 } from "@/lib/contact";
 
-const services = [
-  "DTC & Direct Response Ads",
-  "AI UGC & Avatar Ads",
-  "AI Storytelling & Commercials",
-  "AI Animation",
-  "AI Song Ads",
-  "AI VSLs & Faceless Ads",
-  "Creative Testing & Variations",
-  "Long-Term Collaboration",
-  "Other",
-];
-const budgets = [
-  "Under $500",
-  "$500–$1,000",
-  "$1,000–$2,500",
-  "$2,500–$5,000",
-  "$5,000+",
-  "Monthly Retainer",
-  "Let's Discuss",
-];
 const empty: Inquiry = {
   name: "",
   email: "",
@@ -100,6 +85,7 @@ function Choice({
 }
 
 export function InquiryForm() {
+  const reduced = useReducedMotion();
   const { email } = useWebsite().site;
   const [data, setData] = useState(empty);
   const [touched, setTouched] = useState<
@@ -108,9 +94,18 @@ export function InquiryForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">(
     "idle",
   );
+  const [token, verify] = useState(""),
+    [cycle, reset] = useState(0);
+  const request = useRef(""),
+    busy = useRef(false);
+  function retry() {
+    verify("");
+    reset((n) => n + 1);
+  }
   const errors = validateInquiry(data);
   const sending = status === "sending";
   function update(key: keyof Inquiry, value: string) {
+    request.current = "";
     setData((prev) => ({ ...prev, [key]: value }));
     setStatus("idle");
   }
@@ -158,22 +153,64 @@ export function InquiryForm() {
   }
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending) return;
+    if (busy.current) return;
     setTouched({ name: true, email: true, company: true, details: true });
     const first = Object.keys(errors)[0];
     if (first) {
       event.currentTarget.querySelector<HTMLElement>("#" + first)?.focus();
       return;
     }
-    if (!inquiryEndpoint) return;
+    if (!token) return;
+    busy.current = true;
     setStatus("sending");
     try {
-      await submitInquiry(data);
+      request.current ||= crypto.randomUUID();
+      await submitInquiry(
+        data,
+        request.current,
+        token,
+        String(new FormData(event.currentTarget).get("website") ?? ""),
+      );
       setStatus("sent");
     } catch {
+      retry();
       setStatus("failed");
+    } finally {
+      busy.current = false;
     }
   }
+  if (status === "sent")
+    return (
+      <motion.div
+        role="status"
+        initial={reduced ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-5 py-10"
+      >
+        <motion.div
+          initial={reduced ? false : { scale: 0.7 }}
+          animate={{ scale: 1 }}
+        >
+          <Check className="text-accent-text" size={42} />
+        </motion.div>
+        <h2 className="text-3xl">Thank you for reaching out.</h2>
+        <p>
+          Your project details have been received successfully. I'll review your
+          inquiry and get back to you soon.
+        </p>
+        <Button
+          onClick={() => {
+            setData(empty);
+            setTouched({});
+            request.current = "";
+            retry();
+            setStatus("idle");
+          }}
+        >
+          Send Another Message
+        </Button>
+      </motion.div>
+    );
   return (
     <form
       noValidate
@@ -182,7 +219,7 @@ export function InquiryForm() {
       onSubmit={send}
       className="min-w-0"
     >
-      {!inquiryEndpoint && (
+      {!sitekey && (
         <p
           id="delivery-note"
           className="mb-8 text-[15px] leading-relaxed text-foreground-2"
@@ -201,7 +238,7 @@ export function InquiryForm() {
       >
         {field(
           "name",
-          "Your Name *",
+          "Full Name *",
           <input
             {...props("name")}
             autoComplete="name"
@@ -243,7 +280,7 @@ export function InquiryForm() {
         )}
         {field(
           "budget",
-          "Project Budget",
+          "Estimated Budget",
           <Choice
             id="budget"
             value={data.budget}
@@ -259,6 +296,7 @@ export function InquiryForm() {
             {...props("details")}
             required
             rows={4}
+            maxLength={4000}
             placeholder="Tell me about your product, creative direction, deliverables and timeline."
             onInput={(event) => {
               const el = event.currentTarget;
@@ -267,22 +305,29 @@ export function InquiryForm() {
             }}
           />,
         )}
+        <input
+          type="text"
+          autoComplete="off"
+          name="website"
+          tabIndex={-1}
+          hidden
+          aria-hidden="true"
+        />
+        <small className="sm:col-span-2 text-right">
+          {data.details.length} / 4000
+        </small>
       </fieldset>
+      <Challenge key={cycle} on={verify} retry={retry} />
       <div className="mt-9 flex flex-wrap items-center gap-6">
         <Button
           type="submit"
           size="lg"
           loading={sending}
-          disabled={!inquiryEndpoint || status === "sent"}
-          aria-describedby={!inquiryEndpoint ? "delivery-note" : undefined}
+          disabled={sending || !token}
+          aria-describedby={!sitekey ? "delivery-note" : undefined}
           className="h-14 rounded-full px-8 disabled:opacity-75"
         >
-          {sending
-            ? "Sending…"
-            : status === "sent"
-              ? "Message Sent"
-              : "Send Message"}{" "}
-          <ArrowDiagonal />
+          {sending ? "Sending…" : "Send Message"} <ArrowDiagonal />
         </Button>
         {email && (
           <a
@@ -296,9 +341,7 @@ export function InquiryForm() {
       <p role="status" className="mt-4 text-sm">
         {status === "failed"
           ? "Delivery could not be confirmed. Your details are still here. Please try again."
-          : status === "sent"
-            ? "Thank you. Your message was sent."
-            : ""}
+          : ""}
       </p>
     </form>
   );

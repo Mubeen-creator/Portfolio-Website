@@ -7,7 +7,6 @@ import {
 import { workProjects } from "@/data/work-projects";
 
 import { siteConfig } from "@/data/site";
-import type { Inquiry } from "@/lib/contact";
 
 export const uid = () => crypto.randomUUID() as string;
 export const slugify = (s: string) =>
@@ -85,56 +84,11 @@ export function blank(): RecordItem {
     aspect: "",
   };
 }
-export type Message = Inquiry & {
-  id: string;
-  date: string;
-  read: boolean;
-  star: boolean;
-  archived: boolean;
-  replied: boolean;
-  notes: string;
-  reply: string;
-};
-const samples = [
-  [
-    "Avery Chen",
-    "North Studio",
-    "AI UGC",
-    "$1,000–$2,500",
-    "Could you create three vertical product demos with different opening hooks for our next launch?",
-    "Dec 19, 2026",
-  ],
-  [
-    "Sam Rivera",
-    "Field Goods",
-    "DTC Ads",
-    "$500–$1,000",
-    "We have raw footage for a 30-second social campaign. Can you deliver two versions?",
-    "Dec 17, 2026",
-  ],
-  [
-    "Riley Morgan",
-    "Arc & Co",
-    "AI Storytelling",
-    "Let's discuss",
-    "We would like a short narrative film introducing our new collection.",
-    "Dec 14, 2026",
-  ],
-  [
-    "Taylor Lane",
-    "Tempo",
-    "AI Song Ads",
-    "$2,500–$5,000",
-    "Can you develop a musical spot and three cutdowns?",
-    "Dec 10, 2026",
-  ],
-] as const;
 export const traffic = Array.from({ length: 90 }, (_, i) => ({
   day: i + 1,
   visitors: 40 + Math.round(12 * Math.sin(i) + i * 0.7),
   views: 25 + ((i * 17) % 44),
   plays: 16 + ((i * 9) % 31),
-  submissions: i % 5,
 }));
 export function createPreview() {
   const categories = siteConfig.categories.slice(1).map((c) => ({
@@ -172,25 +126,7 @@ export function createPreview() {
           ? "Archived"
           : "Published",
   }));
-  const messages = samples.map(
-    ([name, company, projectType, budget, details, date], i): Message => ({
-      id: String(i),
-      name,
-      company,
-      projectType,
-      budget,
-      details,
-      date,
-      email: "sample" + i + "@example.invalid",
-      read: i > 1,
-      star: i === 1,
-      archived: i === 3,
-      replied: i === 2,
-      notes: "",
-      reply: "",
-    }),
-  );
-  return { demoProjects: projects, messages };
+  return { demoProjects: projects };
 }
 export type Studio = ReturnType<typeof createPreview>;
 export const Preview = createContext<{
@@ -204,7 +140,7 @@ export function useStudio() {
   if (!ctx) throw Error("Missing preview provider");
   return ctx;
 }
-export const unread = (m: Message) => !m.read && !m.archived;
+
 export function move<T>(items: T[], index: number, delta: number) {
   const copy = [...items];
   copy.splice(index + delta, 0, ...copy.splice(index, 1));

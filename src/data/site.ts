@@ -1,3 +1,4 @@
+import { inquiryEndpoint } from "@/lib/contact";
 import type { PersonalInfo, SiteConfig } from "@/types/site";
 
 /**
@@ -23,8 +24,7 @@ export const personalInfo: PersonalInfo = {
   // portraitUrl: "/path-to-portrait.jpg", // Add real portrait photograph here when available
   portraitAlt: "Portrait of Muhammad Mubeen",
   email: "",
-  // Set only after the inquiry API is ready to accept JSON.
-  inquiryEndpoint: "",
+  inquiryEndpoint,
   availabilityLabel: "Available for select projects",
   availabilityDetail:
     "Available for select projects and long-term collaborations.",

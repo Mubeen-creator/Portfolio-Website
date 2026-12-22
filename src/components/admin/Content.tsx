@@ -1,3 +1,4 @@
+import { Notifications } from "./Inquiries";
 import { useState } from "react";
 import { TypewriterHeadline } from "@/components/home/TypewriterHeadline";
 import { pages, type Values } from "@/lib/admin/content";
@@ -410,6 +411,7 @@ export function Settings() {
           "SEO",
           "Account",
           "Storage",
+          "Contact and Notifications",
         ]}
       />
       {q.error ? <Loading query={q} /> : !q.data.length && <Empty />}
@@ -530,6 +532,7 @@ export function Settings() {
               />
             </>
           )}
+          {tab === "Contact and Notifications" && <Notifications />}
           {tab === "Storage" && (
             <p>Totals include verified files managed by this library.</p>
           )}
@@ -540,9 +543,10 @@ export function Settings() {
             </p>
           )}
         </Panel>
-        {(form.dirty || !["Account", "Storage"].includes(tab)) && (
-          <Controls form={form} />
-        )}
+        {(form.dirty ||
+          !["Account", "Storage", "Contact and Notifications"].includes(
+            tab,
+          )) && <Controls form={form} />}
       </fieldset>
       {tab === "Storage" && <Storage />}
     </>
