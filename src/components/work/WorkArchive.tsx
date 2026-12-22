@@ -1,3 +1,4 @@
+import { record } from "@/lib/analytics/client";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
@@ -46,6 +47,7 @@ export function WorkArchive({ initialCategory }: WorkArchiveProps) {
     ? projects.filter((p) => p.categories?.includes(selected.label))
     : projects;
   function handleSelectFilter(filter: WorkFilterKey) {
+    record({ type: "filter", filter });
     navigate({
       to: "/work",
       search: filter === "ALL" ? {} : { category: filter },

@@ -76,6 +76,7 @@ export function ProjectDetail({
         {/* Primary Media Player — preserves original aspect ratio */}
         <Reveal trigger="mount" delay={0.1} className="mt-10 md:mt-12">
           <VideoPlayer
+            projectSlug={project.slug}
             title={`${project.brand ?? project.client} — ${project.title}`}
             poster={project.thumbnail}
             posterAlt={`${project.brand ?? project.client} — ${project.title}`}
@@ -203,6 +204,8 @@ export function ProjectDetail({
                 >
                   {media.type === "video" ? (
                     <VideoPlayer
+                      projectSlug={project.slug}
+                      gallerySlot={Number(media.id)}
                       title={media.alt}
                       poster={media.poster || project.thumbnail}
                       aspect={media.aspect}

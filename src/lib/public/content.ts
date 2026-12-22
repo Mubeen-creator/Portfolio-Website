@@ -193,13 +193,14 @@ function project(p: z.infer<typeof row>): Project {
     format: p.format,
     tools: p.tools,
     additionalMedia: p.media
+      .map((m, i) => ({ ...m, slot: i }))
       .filter(
         (m) =>
           m.url &&
           (!["video", "preview"].includes(m.type) || validVideoUrl(m.url)),
       )
-      .map((m, i) => ({
-        id: String(i),
+      .map((m) => ({
+        id: String(m.slot),
         url: m.url,
         alt: m.alt || p.title,
         caption: m.caption,

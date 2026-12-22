@@ -1,3 +1,4 @@
+import { AnalyticsConsent } from "./AnalyticsConsent";
 import { useWebsite } from "@/lib/public/useWebsite";
 import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
@@ -100,6 +101,7 @@ export function Footer() {
           </div>
         </div>
         <div className="flex flex-wrap justify-between gap-2 text-sm text-foreground-2">
+          <AnalyticsConsent />
           <p>
             &copy; {new Date().getFullYear()} {site.fullName || brand}. All
             rights reserved.

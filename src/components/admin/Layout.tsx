@@ -32,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { Preview, createPreview } from "@/data/admin/preview";
+import { Preview } from "@/data/admin/preview";
 import { Modal, Badge, Panel } from "./UI";
 import "./admin.css";
 
@@ -220,7 +220,6 @@ export function AdminLayout() {
     }
   }
 
-  const [data, set] = useState(createPreview);
   const [mini, collapse] = useState(false),
     [drawer, open] = useState(false),
     [popup, show] = useState(""),
@@ -271,7 +270,7 @@ export function AdminLayout() {
   const match = (text: string) =>
     text.toLowerCase().includes(query.trim().toLowerCase());
   return (
-    <Preview.Provider value={{ data, set, notify }}>
+    <Preview.Provider value={{ notify }}>
       <div className="studio min-h-dvh">
         <div
           className={
@@ -370,9 +369,7 @@ export function AdminLayout() {
               <Badge on>Studio</Badge>
             </div>
             <Outlet />
-            <small>
-              Content and inquiries save to Supabase. Analytics is a preview.
-            </small>
+            <small>Content and inquiries save to Supabase.</small>
           </main>
         </div>
         {notice && (

@@ -1,3 +1,4 @@
+import { record } from "@/lib/analytics/client";
 import { useMotionPreference } from "@/lib/motion";
 import { hasVideo, validVideoUrl } from "@/types/project";
 import { useWebsite, fallbackImage } from "@/lib/public/useWebsite";
@@ -96,6 +97,7 @@ export function ArchiveProjectCard({
 
   return (
     <motion.article
+      data-impression={project.slug}
       layout="position"
       initial={priority || reduced ? false : { opacity: 0, y: 28 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -146,6 +148,13 @@ export function ArchiveProjectCard({
             <video
               ref={videoRef}
               data-hover-preview="true"
+              onPlaying={() =>
+                record(
+                  { type: "hover", kind: "hover", project: project.slug },
+                  undefined,
+                  "hover:" + project.slug,
+                )
+              }
               onError={() => setHoveringVideo(false)}
               style={{ objectPosition: project.thumbnailPosition }}
               src={project.previewVideoUrl}
@@ -176,6 +185,7 @@ export function ArchiveProjectCard({
             data-cursor="play"
             onClick={(e) => {
               e.stopPropagation();
+              record({ type: "open", project: project.slug });
               onQuickPreview(project);
             }}
             aria-label={`Quick preview ${project.brand ?? project.client}: ${project.title}`}

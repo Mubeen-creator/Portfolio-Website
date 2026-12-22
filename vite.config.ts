@@ -17,6 +17,7 @@ export default defineConfig({
           for (const [name, value] of Object.entries(
             loadEnv(server.config.mode, server.config.root, [
               "R2_",
+              "ANALYTICS_",
               "CONTACT_",
               "RESEND_API_KEY",
               "SITE_URL",

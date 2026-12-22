@@ -122,6 +122,7 @@ export function VideoModal({ project: source, onClose }: VideoModalProps) {
               }
             >
               <VideoPlayer
+                projectSlug={project.slug}
                 title={label}
                 poster={project.thumbnail}
                 posterAlt={label}

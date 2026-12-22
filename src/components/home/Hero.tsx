@@ -168,6 +168,7 @@ export function Hero() {
                     <MediaReveal trigger="mount" delay={0.46} duration={0.82}>
                       <Link
                         to="/work/$slug"
+                        data-impression={main.slug}
                         params={{ slug: main.slug }}
                         data-cursor="view"
                         aria-label={`View featured project: ${main.brand ?? main.client} — ${main.title}`}
@@ -213,6 +214,7 @@ export function Hero() {
                         >
                           <Link
                             to="/work/$slug"
+                            data-impression={wide.slug}
                             params={{ slug: wide.slug }}
                             data-cursor="view"
                             aria-label={`View featured project: ${wide.brand ?? wide.client} — ${wide.title}`}
@@ -241,6 +243,7 @@ export function Hero() {
                         >
                           <Link
                             to="/work/$slug"
+                            data-impression={tall.slug}
                             params={{ slug: tall.slug }}
                             data-cursor="view"
                             aria-label={`View featured project: ${tall.brand ?? tall.client} — ${tall.title}`}

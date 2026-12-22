@@ -138,6 +138,13 @@ function Actions({ p }: { p: Project }) {
               <Menu.Item onSelect={() => show(true)}>Preview</Menu.Item>
               <Menu.Item
                 onSelect={() =>
+                  void nav({ to: "/admin/analytics", hash: p.id })
+                }
+              >
+                View Analytics
+              </Menu.Item>
+              <Menu.Item
+                onSelect={() =>
                   void write.run(
                     { op: "duplicate", id: p.id },
                     "Draft copy created.",

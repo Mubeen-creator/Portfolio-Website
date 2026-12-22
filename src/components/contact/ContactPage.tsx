@@ -1,3 +1,4 @@
+import { record } from "@/lib/analytics/client";
 import { useWebsite } from "@/lib/public/useWebsite";
 import { InquiryForm } from "./InquiryForm";
 import { useEffect, useState, useRef } from "react";
@@ -11,6 +12,7 @@ function CopyEmail({ email }: { email: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(email);
+      record({ type: "cta", action: "copy" });
       set("Email copied");
     } catch {
       set("Select the address to copy it manually.");

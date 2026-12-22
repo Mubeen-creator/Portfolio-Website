@@ -1,3 +1,4 @@
+import { record } from "@/lib/analytics/client";
 import { Challenge } from "./Challenge";
 import { motion, useReducedMotion } from "motion/react";
 import { useRef } from "react";
@@ -105,6 +106,7 @@ export function InquiryForm() {
   const errors = validateInquiry(data);
   const sending = status === "sending";
   function update(key: keyof Inquiry, value: string) {
+    record({ type: "form" }, undefined, "form");
     request.current = "";
     setData((prev) => ({ ...prev, [key]: value }));
     setStatus("idle");

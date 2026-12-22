@@ -1,3 +1,4 @@
+import { sessionHeader } from "./analytics/client";
 import { z } from "zod";
 export const sitekey = import.meta.env["VITE_TURNSTILE_SITE_KEY"]?.trim();
 export const services = [
@@ -95,7 +96,7 @@ export async function submitInquiry(
     throw new Error("Inquiry unavailable");
   const response = await fetch(inquiryEndpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...sessionHeader() },
     body: JSON.stringify({ op: "submit", ...data, request, token, website }),
     signal: AbortSignal.timeout(50000),
   });

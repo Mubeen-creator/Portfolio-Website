@@ -17,6 +17,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      analytics_ingest: {
+        Args: { input: Record<string, unknown> };
+        Returns: boolean;
+      };
+      studio_analytics: {
+        Args: { input: Record<string, unknown> };
+        Returns: unknown;
+      };
       inquiry_gateway: {
         Args: { input: Record<string, unknown> };
         Returns: unknown;

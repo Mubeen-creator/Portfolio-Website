@@ -1,13 +1,4 @@
-import {
-  createContext,
-  useContext,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
-import { workProjects } from "@/data/work-projects";
-
-import { siteConfig } from "@/data/site";
-
+import { createContext, useContext } from "react";
 export const uid = () => crypto.randomUUID() as string;
 export const slugify = (s: string) =>
   s
@@ -84,55 +75,7 @@ export function blank(): RecordItem {
     aspect: "",
   };
 }
-export const traffic = Array.from({ length: 90 }, (_, i) => ({
-  day: i + 1,
-  visitors: 40 + Math.round(12 * Math.sin(i) + i * 0.7),
-  views: 25 + ((i * 17) % 44),
-  plays: 16 + ((i * 9) % 31),
-}));
-export function createPreview() {
-  const categories = siteConfig.categories.slice(1).map((c) => ({
-    id: c.key as string,
-    name: c.label,
-    slug: slugify(c.label),
-    visible: true,
-  }));
-  const key = (label: string) =>
-    categories.find((c) => c.name === label)?.id ?? "";
-  const projects = workProjects.map((p, i): RecordItem => ({
-    ...blank(),
-    id: p.id,
-    title: p.title,
-    brand: p.brand ?? p.client,
-    slug: p.slug,
-    category: key(p.category),
-    extra: (p.categories ?? []).filter((c) => c !== p.category).map(key),
-    tags: p.tags.join(", "),
-    description: p.description ?? "",
-    thumbnail: p.thumbnail,
-    role: p.role ?? "",
-    approach: p.approach ?? "",
-    tools: p.tools?.join(", ") ?? "",
-    year: p.year ?? 0,
-    format: p.subcategory ?? "",
-    featured: !!p.featured,
-    order: p.displayOrder ?? i + 1,
-    duration: p.duration,
-    aspect: p.aspect.replace("/", ":"),
-    status:
-      p.status === "draft"
-        ? "Draft"
-        : p.status === "archived"
-          ? "Archived"
-          : "Published",
-  }));
-  return { demoProjects: projects };
-}
-export type Studio = ReturnType<typeof createPreview>;
 export const Preview = createContext<{
-  data: Studio;
-  set: Dispatch<SetStateAction<Studio>>;
-
   notify: (message: string) => void;
 } | null>(null);
 export function useStudio() {

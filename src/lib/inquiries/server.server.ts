@@ -1,3 +1,4 @@
+import { conversion } from "../analytics/api.server";
 import "@tanstack/react-start/server-only";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -212,6 +213,7 @@ export async function handle(req: Request) {
       if (!id.safeParse(saved).success || typeof saved !== "string")
         return fail(503);
       await Promise.allSettled([
+        conversion(req),
         ...(c.admin ? [deliver(c, db, saved, "admin")] : []),
         ...(c.client && !c.testSender ? [deliver(c, db, saved, "client")] : []),
       ]);

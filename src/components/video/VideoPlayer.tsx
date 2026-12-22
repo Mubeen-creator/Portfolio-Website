@@ -1,3 +1,4 @@
+import { trackVideo } from "@/lib/analytics/video";
 import { fallbackImage } from "@/lib/public/useWebsite";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -18,6 +19,8 @@ import {
 import { cn } from "@/lib/utils";
 
 export interface VideoPlayerProps {
+  projectSlug?: string | undefined;
+  gallerySlot?: number;
   title: string;
   poster: string;
   posterAlt?: string;
@@ -52,6 +55,8 @@ function formatTime(seconds: number): string {
  * 3) Graceful unavailable fallback when only placeholder media exists
  */
 export function VideoPlayer({
+  projectSlug,
+  gallerySlot,
   title,
   poster,
   posterAlt,
@@ -79,6 +84,19 @@ export function VideoPlayer({
   const [errored, setErrored] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (started && video && !errored)
+      return trackVideo(
+        video,
+        projectSlug
+          ? gallerySlot !== undefined
+            ? { kind: "gallery", project: projectSlug, slot: gallerySlot }
+            : { kind: "main", project: projectSlug }
+          : { kind: "showreel" },
+      );
+    return undefined;
+  }, [started, errored, videoUrl, projectSlug, gallerySlot]);
   const isVertical = aspect === "9/16" || aspect === "4/5";
 
   useEffect(() => {
