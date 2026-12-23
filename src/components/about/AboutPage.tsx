@@ -4,12 +4,12 @@ import { LineReveal, Reveal, MediaReveal } from "@/components/motion/Reveal";
 import { ToolkitCarousel } from "@/components/shared/ToolkitCarousel";
 import { personalInfo as editorial } from "@/data/site";
 
-import ryze from "@/assets/work-ryze-coffee.jpg";
-import nosea from "@/assets/work-nosea-ai.jpg";
-import serum from "@/assets/work-serum.jpg";
-import motionImg from "@/assets/work-motion.jpg";
-import drink from "@/assets/work-drink.jpg";
-import headphones from "@/assets/work-headphones.jpg";
+import ryze from "@/assets/work-ryze-coffee.webp";
+import nosea from "@/assets/work-nosea-ai.webp";
+import serum from "@/assets/work-serum.webp";
+import motionImg from "@/assets/work-motion.webp";
+import drink from "@/assets/work-drink.webp";
+import headphones from "@/assets/work-headphones.webp";
 
 export function AboutPage() {
   return (
@@ -244,6 +244,9 @@ function Vocabulary() {
               className="group flex h-full items-center gap-4 rounded-lg bg-card/65 p-4 transition-colors duration-200 hover:bg-card"
             >
               <img
+                width={80}
+                height={56}
+                decoding="async"
                 src={item.img}
                 alt=""
                 loading="lazy"

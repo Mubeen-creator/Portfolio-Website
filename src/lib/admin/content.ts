@@ -242,7 +242,7 @@ function failure(e: unknown) {
   return "Could not complete the request. Check your connection and retry.";
 }
 export const readContent = createServerFn({ method: "POST" })
-  .inputValidator((v: Section) => v)
+  .validator((v: Section) => v)
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     try {
@@ -273,7 +273,7 @@ export const readContent = createServerFn({ method: "POST" })
     }
   });
 export const writeContent = createServerFn({ method: "POST" })
-  .inputValidator((v: Change) => v)
+  .validator((v: Change) => v)
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     try {

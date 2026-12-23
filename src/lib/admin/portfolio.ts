@@ -195,7 +195,7 @@ function failure(error: unknown) {
   }
 }
 export const readPortfolio = createServerFn({ method: "POST" })
-  .inputValidator((v: Options) => v)
+  .validator((v: Options) => v)
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     try {
@@ -223,7 +223,7 @@ export const readPortfolio = createServerFn({ method: "POST" })
     }
   });
 export const writePortfolio = createServerFn({ method: "POST" })
-  .inputValidator((v: Command) => v)
+  .validator((v: Command) => v)
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     try {

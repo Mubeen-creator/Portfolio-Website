@@ -1,11 +1,5 @@
-import {
-  path,
-  safeTag,
-  tags,
-  type Hit,
-  type Interaction,
-  type Session,
-} from "./model";
+import { publicPath, safeTag, tags } from "./shared";
+import { type Hit, type Interaction, type Session } from "./model";
 
 const pref = "portfolio.analytics",
   store = "portfolio.session",
@@ -199,7 +193,7 @@ export function navigate(page: string) {
     tick();
     checkpoint();
     seen.clear();
-    current = path.safeParse(page).success ? page : "";
+    current = page.length <= 166 && publicPath.test(page) ? page : "";
     lastActive = started = Date.now();
     const before = session?.sid;
     if (sync()) {

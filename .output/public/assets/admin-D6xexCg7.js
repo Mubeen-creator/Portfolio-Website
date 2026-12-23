@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-Cx0BB4qO.js";import{P as t}from"./index-BvPYCG5S.js";e();function n(){return t({select:e=>e.some(e=>e.routeId===`/admin/login`)}),null}export{n as component};

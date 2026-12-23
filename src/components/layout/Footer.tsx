@@ -101,6 +101,9 @@ export function Footer() {
           </div>
         </div>
         <div className="flex flex-wrap justify-between gap-2 text-sm text-foreground-2">
+          <Link to="/privacy" className="hover:text-accent-text">
+            Privacy
+          </Link>
           <AnalyticsConsent />
           <p>
             &copy; {new Date().getFullYear()} {site.fullName || brand}. All

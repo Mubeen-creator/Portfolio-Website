@@ -1,12 +1,11 @@
+import { publicPath } from "./shared.ts";
+export { tags, safeTag } from "./shared.ts";
 import { z } from "zod";
 export const slug = z
   .string()
   .max(160)
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-export const path = z
-  .string()
-  .max(166)
-  .regex(/^\/(?:about|services|contact|work(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?)?$/);
+export const path = z.string().max(166).regex(publicPath);
 const count = z.number().int().min(0).max(10000);
 const seconds = z.number().finite().nonnegative().max(86400);
 const stats = z
@@ -117,22 +116,6 @@ export const event = z
 export type Hit = z.infer<typeof event>;
 export type Interaction = Omit<Hit, "id" | "page">;
 export type Video = Pick<Hit, "kind" | "project" | "slot">;
-export const tags = [
-  "utm_source",
-  "utm_medium",
-  "utm_campaign",
-  "utm_content",
-  "utm_term",
-] as const;
-export function safeTag(raw: string | null) {
-  const v = raw?.trim().toLowerCase() || "";
-  return /^[a-z0-9][a-z0-9 _-]{0,47}$/.test(v) &&
-    !/(?:token|secret|password|bearer|auth|[0-9]{7}|[a-z0-9]{24}|[0-9a-f]{8}-[0-9a-f]{4}-)/.test(
-      v,
-    )
-    ? v
-    : "";
-}
 export const batch = z
   .object({
     sid: z.string().uuid(),

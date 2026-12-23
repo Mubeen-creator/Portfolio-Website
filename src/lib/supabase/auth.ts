@@ -27,7 +27,7 @@ export const checkAdmin = createServerFn({ method: "GET" }).handler(
 );
 
 export const signIn = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     (input: z.infer<typeof credentials>) =>
       credentials.safeParse(input).data ?? null,
   )
@@ -83,7 +83,7 @@ const recoveryInput = credentials.omit({ remember: true }).extend({
     .regex(/^[0-9]{6,10}$/),
 });
 export const recoverPassword = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     (input: z.infer<typeof recoveryInput>) =>
       recoveryInput.safeParse(input).data ?? null,
   )

@@ -36,3 +36,13 @@ dist-ssr
 .dev.vars.*
 supabase/.temp/
 supabase/.branches/
+
+coverage/
+playwright-report/
+test-results/
+*.tmp
+*.pem
+*.key
+.aws/
+
+.lovable/

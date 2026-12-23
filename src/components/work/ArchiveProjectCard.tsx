@@ -40,10 +40,16 @@ export function ArchiveProjectCard({
   const isVideo = hasVideo(project);
 
   useEffect(() => {
+    if (!canHoverPreview) return;
+    const onVisibility = () => {
+      if (document.hidden) handlePointerLeave();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
     };
-  }, []);
+  }, [canHoverPreview]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -60,11 +66,16 @@ export function ArchiveProjectCard({
   }, [hoveringVideo]);
 
   function handlePointerEnter() {
-    if (!canHoverPreview) return;
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    if (!canHoverPreview || reduced || document.hidden || connection?.saveData)
+      return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!window.matchMedia("(pointer: fine)").matches) return;
 
     hoverTimerRef.current = window.setTimeout(() => {
+      if (document.hidden) return;
       document
         .querySelectorAll<HTMLVideoElement>("video[data-hover-preview='true']")
         .forEach((v) => {
@@ -147,6 +158,7 @@ export function ArchiveProjectCard({
           {canHoverPreview && hoveringVideo && (
             <video
               ref={videoRef}
+              aria-hidden="true"
               data-hover-preview="true"
               onPlaying={() =>
                 record(
